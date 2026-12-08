@@ -1,0 +1,26 @@
+
+# services/member_service.py
+
+from repositories.member_repository import MemberRepository
+
+
+class MemberService:
+    def __init__(self):
+        self.repository = MemberRepository()
+
+    def get_dashboard_data(self, member_id):
+        return {
+            "member": self.repository.get_member(member_id),
+            "events": self.repository.get_events(member_id),
+            "clubs": self.repository.get_clubs(member_id),
+            "announcements": self.repository.get_announcements(member_id),
+        }
+
+    def get_events(self, member_id):
+        return self.repository.get_events(member_id)
+
+    def get_clubs(self, member_id):
+        return self.repository.get_clubs(member_id)
+
+    def get_announcements(self, member_id):
+        return self.repository.get_announcements(member_id)
