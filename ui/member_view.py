@@ -1,6 +1,4 @@
 
-# ui/member_view.py
-
 import customtkinter as ctk
 
 from ui.theme import COLORS, FONTS
@@ -58,7 +56,13 @@ class MemberView(ctk.CTkFrame):
             fg_color=COLORS["main_bg"],
             corner_radius=0
         )
-        self.page_area.grid(row=1, column=0, sticky="nsew", padx=28, pady=24)
+        self.page_area.grid(
+            row=1,
+            column=0,
+            sticky="nsew",
+            padx=28,
+            pady=24
+        )
         self.page_area.grid_columnconfigure(0, weight=1)
 
         self.show_page("home")
@@ -74,7 +78,12 @@ class MemberView(ctk.CTkFrame):
             font=FONTS["page_title"],
             text_color=COLORS["text_dark"],
             anchor="w"
-        ).grid(row=0, column=0, sticky="ew", pady=(0, 5))
+        ).grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            pady=(0, 5)
+        )
 
         ctk.CTkLabel(
             self.page_area,
@@ -82,7 +91,12 @@ class MemberView(ctk.CTkFrame):
             font=FONTS["page_sub"],
             text_color=COLORS["text_muted"],
             anchor="w"
-        ).grid(row=1, column=0, sticky="ew", pady=(0, 22))
+        ).grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            pady=(0, 22)
+        )
 
     def _section_title(self, text, row):
         ctk.CTkLabel(
@@ -91,7 +105,12 @@ class MemberView(ctk.CTkFrame):
             font=("Helvetica", 17, "bold"),
             text_color=COLORS["text_dark"],
             anchor="w"
-        ).grid(row=row, column=0, sticky="ew", pady=(12, 12))
+        ).grid(
+            row=row,
+            column=0,
+            sticky="ew",
+            pady=(12, 12)
+        )
 
     def _show_event_cards(self, events, start_row=0):
         if not events:
@@ -100,7 +119,12 @@ class MemberView(ctk.CTkFrame):
                 text="Bu kategoride henüz etkinlik bulunmuyor.",
                 font=FONTS["page_sub"],
                 text_color=COLORS["text_muted"]
-            ).grid(row=start_row, column=0, sticky="w", pady=12)
+            ).grid(
+                row=start_row,
+                column=0,
+                sticky="w",
+                pady=12
+            )
             return
 
         for index, event in enumerate(events):
@@ -119,7 +143,11 @@ class MemberView(ctk.CTkFrame):
                 text="Henüz bir kulübe üye değilsiniz.",
                 font=FONTS["page_sub"],
                 text_color=COLORS["text_muted"]
-            ).grid(row=start_row, column=0, sticky="w")
+            ).grid(
+                row=start_row,
+                column=0,
+                sticky="w"
+            )
             return
 
         for index, club in enumerate(clubs):
@@ -138,11 +166,20 @@ class MemberView(ctk.CTkFrame):
                 text="Henüz duyuru bulunmuyor.",
                 font=FONTS["page_sub"],
                 text_color=COLORS["text_muted"]
-            ).grid(row=start_row, column=0, sticky="w")
+            ).grid(
+                row=start_row,
+                column=0,
+                sticky="w"
+            )
             return
 
         for index, announcement in enumerate(announcements):
-            card = AnnouncementCard(self.page_area, announcement)
+            card = AnnouncementCard(
+                self.page_area,
+                announcement,
+                on_register=self._confirm_event_registration
+            )
+
             card.grid(
                 row=start_row + index,
                 column=0,
@@ -165,6 +202,9 @@ class MemberView(ctk.CTkFrame):
         elif page == "clubs":
             self._show_clubs()
 
+        elif page == "discover_clubs":
+            self._show_discover_clubs()
+
         elif page == "announcements":
             self._show_announcements()
 
@@ -182,15 +222,24 @@ class MemberView(ctk.CTkFrame):
             self.page_area,
             fg_color="transparent"
         )
-        summary.grid(row=2, column=0, sticky="ew", pady=(0, 18))
+        summary.grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            pady=(0, 18)
+        )
         summary.grid_columnconfigure((0, 1, 2), weight=1)
 
         summary_items = [
             ("Bulunduğum Kulüpler", len(clubs)),
-            ("Katıldığım Etkinlikler",
-             len([e for e in events if e["status"] == "Katıldım"])),
-            ("Katılacağım Etkinlikler",
-             len([e for e in events if e["status"] == "Katılacağım"])),
+            (
+                "Katıldığım Etkinlikler",
+                len([e for e in events if e["status"] == "Katıldım"])
+            ),
+            (
+                "Katılacağım Etkinlikler",
+                len([e for e in events if e["status"] == "Katılacağım"])
+            ),
         ]
 
         for column, (label, value) in enumerate(summary_items):
@@ -205,7 +254,7 @@ class MemberView(ctk.CTkFrame):
                 row=0,
                 column=column,
                 sticky="ew",
-                padx=(0 if column == 0 else 8, 8)
+                padx=8
             )
 
             ctk.CTkLabel(
@@ -228,6 +277,7 @@ class MemberView(ctk.CTkFrame):
             event for event in events
             if event["status"] == "Katılacağım"
         ]
+
         self._show_event_cards(upcoming[:3], 4)
 
         self._section_title("Son Duyurular", 7)
@@ -243,6 +293,7 @@ class MemberView(ctk.CTkFrame):
             event for event in self.data["events"]
             if event["status"] == "Katıldım"
         ]
+
         self._show_event_cards(events, 2)
 
     def _show_upcoming_events(self):
@@ -255,15 +306,154 @@ class MemberView(ctk.CTkFrame):
             event for event in self.data["events"]
             if event["status"] == "Katılacağım"
         ]
+
         self._show_event_cards(events, 2)
 
     def _show_clubs(self):
         self._page_heading(
             "Bulunduğum Kulüpler",
-            "Üyesi olduğunuz kulüpler, görevleriniz ve konum bilgileri."
+            "Üyesi olduğunuz kulüpler ve görevleriniz."
         )
 
         self._show_club_cards(self.data["clubs"], 2)
+
+    def _show_discover_clubs(self):
+        self._page_heading(
+            "Kulüpleri Keşfet",
+            "İlginizi çeken kulübe katılmak için başvuru oluşturabilirsiniz."
+        )
+
+        joined_ids = {
+            club["id"] for club in self.data["clubs"]
+        }
+
+        available = [
+            club for club in self.data["available_clubs"]
+            if club["id"] not in joined_ids
+        ]
+
+        if not available:
+            ctk.CTkLabel(
+                self.page_area,
+                text="Katılabileceğiniz yeni bir kulüp bulunmuyor.",
+                font=FONTS["page_sub"],
+                text_color=COLORS["text_muted"]
+            ).grid(
+                row=2,
+                column=0,
+                sticky="w",
+                pady=12
+            )
+            return
+
+        for index, club in enumerate(available):
+            card = ClubCard(
+                self.page_area,
+                club,
+                on_join=self._confirm_club_membership
+            )
+
+            card.grid(
+                row=index + 2,
+                column=0,
+                sticky="ew",
+                pady=8
+            )
+
+    def _confirm_event_registration(self, event):
+        if event["status"] in ("Katılacağım", "Katıldım"):
+            return
+
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("Etkinlik Kaydı")
+        dialog.geometry("430x240")
+        dialog.resizable(False, False)
+        dialog.transient(self.winfo_toplevel())
+        dialog.grab_set()
+
+        message = (
+            f'{event["date"]} saat {event["time"]} tarihinde gerçekleşecek\n'
+            f'"{event["name"]}" etkinliğine kaydolmak istiyor musunuz?'
+        )
+
+        ctk.CTkLabel(
+            dialog,
+            text=message,
+            font=FONTS["input"],
+            text_color=COLORS["text_dark"],
+            wraplength=380,
+            justify="center"
+        ).pack(padx=20, pady=(35, 25))
+
+        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
+        buttons.pack(pady=10)
+
+        ctk.CTkButton(
+            buttons,
+            text="Vazgeç",
+            command=dialog.destroy
+        ).pack(side="left", padx=8)
+
+        ctk.CTkButton(
+            buttons,
+            text="Evet, Kaydol",
+            fg_color=COLORS["primary"],
+            hover_color=COLORS["primary_hover"],
+            command=lambda: self._register_event(dialog, event)
+        ).pack(side="left", padx=8)
+
+    def _register_event(self, dialog, event):
+        dialog.destroy()
+        event["status"] = "Katılacağım"
+        self.show_page("announcements")
+
+    def _confirm_club_membership(self, club):
+        dialog = ctk.CTkToplevel(self)
+        dialog.title("Kulüp Katılımı")
+        dialog.geometry("420x220")
+        dialog.resizable(False, False)
+        dialog.transient(self.winfo_toplevel())
+        dialog.grab_set()
+
+        ctk.CTkLabel(
+            dialog,
+            text=f'"{club["name"]}" kulübüne katılmak istiyor musunuz?',
+            font=FONTS["input"],
+            text_color=COLORS["text_dark"],
+            wraplength=360,
+            justify="center"
+        ).pack(padx=20, pady=(35, 25))
+
+        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
+        buttons.pack(pady=10)
+
+        ctk.CTkButton(
+            buttons,
+            text="Vazgeç",
+            command=dialog.destroy
+        ).pack(side="left", padx=8)
+
+        ctk.CTkButton(
+            buttons,
+            text="Evet, Katıl",
+            fg_color=COLORS["primary"],
+            hover_color=COLORS["primary_hover"],
+            command=lambda: self._join_club(dialog, club)
+        ).pack(side="left", padx=8)
+
+    def _join_club(self, dialog, club):
+        dialog.destroy()
+
+        joined = dict(club)
+        joined["role"] = "Başvuru Bekliyor"
+
+        self.data["clubs"].append(joined)
+        self.data["available_clubs"] = [
+            item for item in self.data["available_clubs"]
+            if item["id"] != club["id"]
+        ]
+
+        self.show_page("clubs")
 
     def _show_announcements(self):
         self._page_heading(
