@@ -107,9 +107,11 @@ class LoginView(ctk.CTkFrame):
             border_color=COLORS["card_border"],
             border_width=1,
             corner_radius=14,
-            width=430,
+            width=540,
+            height=330,
         )
-        card.grid(row=2, column=0, padx=32, pady=8)
+        card.grid(row=2, column=0, padx=40, pady=8)
+        card.grid_propagate(False)
         card.grid_columnconfigure(0, weight=1)
 
         ctk.CTkLabel(
@@ -118,18 +120,18 @@ class LoginView(ctk.CTkFrame):
             font=FONTS["label"],
             text_color=COLORS["text_dark"],
             anchor="w",
-        ).grid(row=0, column=0, padx=32, pady=(26, 6), sticky="ew")
+        ).grid(row=0, column=0, padx=36, pady=(28, 6), sticky="ew")
 
         self.email_entry = ctk.CTkEntry(
             card,
             placeholder_text="ornek@marun.edu.tr",
             font=FONTS["input"],
-            height=42,
+            height=44,
             fg_color=COLORS["input_bg"],
             border_color=COLORS["input_border"],
             text_color=COLORS["text_dark"],
         )
-        self.email_entry.grid(row=1, column=0, padx=32, pady=(0, 16), sticky="ew")
+        self.email_entry.grid(row=1, column=0, padx=36, pady=(0, 16), sticky="ew")
 
         ctk.CTkLabel(
             card,
@@ -137,19 +139,19 @@ class LoginView(ctk.CTkFrame):
             font=FONTS["label"],
             text_color=COLORS["text_dark"],
             anchor="w",
-        ).grid(row=2, column=0, padx=32, pady=(0, 6), sticky="ew")
+        ).grid(row=2, column=0, padx=36, pady=(0, 6), sticky="ew")
 
         self.password_entry = ctk.CTkEntry(
             card,
             placeholder_text="••••••••",
             show="•",
             font=FONTS["input"],
-            height=42,
+            height=44,
             fg_color=COLORS["input_bg"],
             border_color=COLORS["input_border"],
             text_color=COLORS["text_dark"],
         )
-        self.password_entry.grid(row=3, column=0, padx=32, pady=(0, 10), sticky="ew")
+        self.password_entry.grid(row=3, column=0, padx=36, pady=(0, 8), sticky="ew")
         self.password_entry.bind("<Return>", lambda _event: self._handle_submit())
 
         self.error_label = ctk.CTkLabel(
@@ -159,7 +161,7 @@ class LoginView(ctk.CTkFrame):
             text_color=COLORS["error"],
             anchor="w",
         )
-        self.error_label.grid(row=4, column=0, padx=32, pady=(0, 8), sticky="ew")
+        self.error_label.grid(row=4, column=0, padx=36, pady=(0, 6), sticky="ew")
 
         self.login_btn = ctk.CTkButton(
             card,
@@ -172,7 +174,7 @@ class LoginView(ctk.CTkFrame):
             text_color=COLORS["text_light"],
             command=self._handle_submit,
         )
-        self.login_btn.grid(row=5, column=0, padx=32, pady=(4, 26), sticky="ew")
+        self.login_btn.grid(row=5, column=0, padx=36, pady=(4, 24), sticky="ew")
 
         ctk.CTkLabel(
             right_panel,
