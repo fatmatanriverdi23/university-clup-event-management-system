@@ -3,3 +3,4 @@ darkdetect==0.8.0
 packaging==26.4
 pillow==13.0.0
 pyodbc==5.5.0
+python-dotenv==1.2.4
