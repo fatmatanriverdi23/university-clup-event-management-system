@@ -107,7 +107,7 @@ class LoginView(ctk.CTkFrame):
             border_color=COLORS["card_border"],
             border_width=1,
             corner_radius=14,
-            width=540,
+            width=500,
             height=330,
         )
         card.grid(row=2, column=0, padx=40, pady=8)
