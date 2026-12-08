@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Storepip freeze > requirements.txt
+dev_run.py
