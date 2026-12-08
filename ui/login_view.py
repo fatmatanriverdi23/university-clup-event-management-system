@@ -2,6 +2,7 @@
 import os
 import customtkinter as ctk
 from PIL import Image, ImageDraw
+from db.auth_repository import login_student
 from ui.theme import COLORS, FONTS
 
 
@@ -183,6 +184,7 @@ class LoginView(ctk.CTkFrame):
             text_color="#94A3B8",
         ).grid(row=3, column=0, pady=(16, 0))
 
+    
     def _handle_submit(self):
         email = self.email_entry.get().strip()
         password = self.password_entry.get()
@@ -191,8 +193,19 @@ class LoginView(ctk.CTkFrame):
             self.set_error("Lütfen öğrenci e-postası ve BYS şifrenizi girin.")
             return
 
-        self.clear_error()
-        self.on_login_submit(email, password)
+        try:
+            student = login_student(email, password)
+
+            if student:
+                self.clear_error()
+                self.on_login_submit(email, password)
+            else:
+                self.set_error("Bu e-posta adresiyle kayıtlı öğrenci bulunamadı.")
+
+        except Exception as error:
+            self.set_error("Veritabanı bağlantı hatası!")
+            print("Giriş hatası:", error)
+
 
     def set_error(self, message: str):
         self.error_label.configure(text=message)

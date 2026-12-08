@@ -19,7 +19,7 @@ class App(ctk.CTk):
 
         # Açılacak sayfayı buradan seçebilirsin:
         # "login", "member", "manager"
-        self.DEFAULT_PAGE = "member"
+        self.DEFAULT_PAGE = "login"
 
         self.page_manager = PageManager(self)
 
