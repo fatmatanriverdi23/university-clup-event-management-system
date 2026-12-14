@@ -263,7 +263,7 @@ class MemberView(ctk.CTkFrame):
             card = AnnouncementCard(
                 self.page_area,
                 announcement,
-                on_register=self._confirm_event_registration
+                on_register=self._register_event
             )
 
             card.grid(
@@ -468,10 +468,24 @@ class MemberView(ctk.CTkFrame):
             command=lambda: self._register_event(dialog, event)
         ).pack(side="left", padx=8)
 
-    def _register_event(self, dialog, event):
-        dialog.destroy()
-        event["status"] = "Katılacağım"
-        self.show_page("announcements")
+    def _register_event(self, event):
+        try:
+            self.service.register_event(
+                self.member_id,
+                event["id"]
+            )
+
+            self.data = self.service.get_dashboard_data(self.member_id)
+            self.show_page("upcoming_events")
+
+        except Exception as error:
+            print("Etkinlik kayıt hatası:", error)
+
+            from tkinter import messagebox
+            messagebox.showerror(
+                "Kayıt Hatası",
+                str(error)
+            )
 
     def _confirm_club_membership(self, club):
         dialog = ctk.CTkToplevel(self)
@@ -510,16 +524,22 @@ class MemberView(ctk.CTkFrame):
     def _join_club(self, dialog, club):
         dialog.destroy()
 
-        joined = dict(club)
-        joined["role"] = "Başvuru Bekliyor"
+        try:
+            self.service.join_club(
+                self.member_id,
+                club["id"]
+            )
 
-        self.data["clubs"].append(joined)
-        self.data["available_clubs"] = [
-            item for item in self.data["available_clubs"]
-            if item["id"] != club["id"]
-        ]
+            self.data = self.service.get_dashboard_data(self.member_id)
+            self.show_page("clubs")
 
-        self.show_page("clubs")
+        except Exception as error:
+            print("Kulüp katılım hatası:", error)
+            from tkinter import messagebox
+            messagebox.showerror(
+                "Katılım Hatası",
+                str(error)
+            )
 
     def _show_announcements(self):
         self._page_heading(

@@ -1,70 +1,9 @@
 from datetime import date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
+from repositories.manager_repository import ManagerRepository
+from tkinter import messagebox
 
-
-SAMPLE_MEMBERS = [
-    {
-        "member_id": 1,
-        "student_no": "220501014",
-        "full_name": "Mehmet Kaya",
-        "department": "Bilgisayar Mühendisliği",
-        "joined_date": "2024-10-12",
-        "attended_events": 9,
-        "status": "Aktif",
-        "role": "Başkan",
-    },
-    {
-        "member_id": 2,
-        "student_no": "220501048",
-        "full_name": "Zeynep Demir",
-        "department": "Yazılım Mühendisliği",
-        "joined_date": "2024-11-03",
-        "attended_events": 12,
-        "status": "Aktif",
-        "role": "Sekreter",
-    },
-    {
-        "member_id": 3,
-        "student_no": "230502019",
-        "full_name": "Can Karaca",
-        "department": "Elektrik-Elektronik Müh.",
-        "joined_date": "2025-02-18",
-        "attended_events": 5,
-        "status": "Aktif",
-        "role": "Yönetim Kurulu Üyesi",
-    },
-    {
-        "member_id": 4,
-        "student_no": "210501087",
-        "full_name": "Ayşe Yılmaz",
-        "department": "Endüstri Mühendisliği",
-        "joined_date": "2023-10-25",
-        "attended_events": 15,
-        "status": "Aktif",
-        "role": None,
-    },
-    {
-        "member_id": 5,
-        "student_no": "230503005",
-        "full_name": "Emre Kurt",
-        "department": "Bilgisayar Mühendisliği",
-        "joined_date": "2025-03-10",
-        "attended_events": 3,
-        "status": "Pasif",
-        "role": None,
-    },
-    {
-        "member_id": 6,
-        "student_no": "220504031",
-        "full_name": "Elif Arslan",
-        "department": "Yazılım Mühendisliği",
-        "joined_date": "2024-12-01",
-        "attended_events": 7,
-        "status": "Aktif",
-        "role": "Yönetim Kurulu Üyesi",
-    },
-]
 
 
 SORT_OPTIONS = {
@@ -120,9 +59,16 @@ class MembersPage(ctk.CTkFrame):
         **kwargs,
     ):
         super().__init__(master, fg_color="transparent", **kwargs)
+
         self.club_id = club_id
         self.only_active = only_active
-        self.all_members = list(members_data if members_data is not None else SAMPLE_MEMBERS)
+        self.repository = ManagerRepository()
+
+        self.all_members = (
+            members_data
+            if members_data is not None
+            else self.repository.get_club_members(club_id)
+        )
 
         self.search_var = ctk.StringVar(value="")
         self.sort_label_var = ctk.StringVar(value="Katılım Tarihine Göre")
@@ -282,30 +228,83 @@ class MembersPage(ctk.CTkFrame):
         self.cards_container.grid(row=2, column=0, sticky="nsew")
         self.cards_container.grid_columnconfigure((0, 1, 2), weight=1, uniform="member_cards")
 
-    def _toggle_member_status(self, member_id: int):
-        """Üyenin aktif/pasif durumunu değiştirir; pasife alınırsa rolü sıfırlar."""
-        for m in self.all_members:
-            if m["member_id"] == member_id:
-                if m.get("status") == "Aktif":
-                    m["status"] = "Pasif"
-                    m["role"] = None
-                else:
-                    m["status"] = "Aktif"
-                break
-        self.refresh_members()
+    def _toggle_member_status(self, member_id):
+        member = next(
+            (m for m in self.all_members if m["member_id"] == member_id),
+            None
+        )
+
+        if member is None:
+            return
+
+        new_status = (
+            "Pasif"
+            if member["status"] == "Aktif"
+            else "Aktif"
+        )
+
+        try:
+            self.repository.update_member_status(
+                self.club_id,
+                member_id,
+                new_status
+            )
+
+            self.all_members = self.repository.get_club_members(
+                self.club_id
+            )
+
+            self.refresh_members()
+
+        except Exception as e:
+            messagebox.showerror("Üyelik Güncelleme Hatası", str(e))
 
     def refresh_members(self):
         for widget in self.cards_container.winfo_children():
             widget.destroy()
 
-        sort_key = SORT_OPTIONS.get(self.sort_label_var.get(), "joined_date")
-        filtered = fetch_members(
-            club_id=self.club_id,
-            search_query=self.search_var.get(),
-            only_active=self.only_active,
-            sort_by=sort_key,
-            members_source=self.all_members,
+        filtered = list(self.all_members)
+
+        if self.only_active:
+            filtered = [
+                m for m in filtered
+                if m["status"] == "Aktif"
+            ]
+
+        search_query = self.search_var.get().strip().lower()
+
+        if search_query:
+            filtered = [
+                m for m in filtered
+                if search_query in m["full_name"].lower()
+                or search_query in m["student_no"].lower()
+                or search_query in m["department"].lower()
+            ]
+
+        sort_key = SORT_OPTIONS.get(
+            self.sort_label_var.get(),
+            "joined_date"
         )
+
+        if sort_key == "attended_events":
+            filtered.sort(
+                key=lambda m: m["attended_events"],
+                reverse=True
+            )
+
+        elif sort_key == "department":
+            filtered.sort(
+                key=lambda m: (
+                    m["department"].lower(),
+                    m["full_name"].lower()
+                )
+            )
+
+        else:
+            filtered.sort(
+                key=lambda m: m["joined_date"],
+                reverse=True
+            )
 
         if not filtered:
             empty_card = ctk.CTkFrame(
@@ -315,23 +314,47 @@ class MembersPage(ctk.CTkFrame):
                 border_width=1,
                 corner_radius=12,
             )
-            empty_card.grid(row=0, column=0, columnspan=3, sticky="ew", pady=8)
+            empty_card.grid(
+                row=0,
+                column=0,
+                columnspan=3,
+                sticky="ew",
+                pady=8
+            )
+
             ctk.CTkLabel(
                 empty_card,
                 text="Arama veya filtre kriterlerine uygun üye bulunamadı.",
                 font=FONTS["page_sub"],
                 text_color=COLORS["text_muted"],
             ).pack(padx=20, pady=24)
+
             return
 
         cols = 3
+
         for idx, member in enumerate(filtered):
             row = idx // cols
             col = idx % cols
-            padx_val = (0, 8) if col == 0 else ((8, 8) if col == 1 else (8, 0))
 
-            card = self._create_member_card(self.cards_container, member)
-            card.grid(row=row, column=col, sticky="nsew", padx=padx_val, pady=8)
+            padx_val = (
+                (0, 8) if col == 0
+                else (8, 8) if col == 1
+                else (8, 0)
+            )
+
+            card = self._create_member_card(
+                self.cards_container,
+                member
+            )
+
+            card.grid(
+                row=row,
+                column=col,
+                sticky="nsew",
+                padx=padx_val,
+                pady=8
+            )
 
     def _create_member_card(self, parent, member: dict) -> ctk.CTkFrame:
         # Dikeyde biraz daha geniş, hafif dikdörtgenimsi kart

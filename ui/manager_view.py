@@ -187,14 +187,14 @@ class ManagerView(ctk.CTkFrame):
         if self.on_switch_to_member:
             ctk.CTkButton(
                 footer,
-                text="Üye Görünümüne Geç",
+                text="Üyeliğim",
                 height=36,
                 corner_radius=8,
                 fg_color="#1E3A8A",
                 hover_color="#1D4ED8",
                 text_color=COLORS["text_light"],
                 font=FONTS["small"],
-                command=self.on_switch_to_member,
+                command=lambda: self.on_switch_to_member(self.member_id),
             ).grid(row=0, column=0, sticky="ew", pady=(0, 8))
 
         if self.on_logout:

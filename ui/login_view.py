@@ -198,13 +198,15 @@ class LoginView(ctk.CTkFrame):
 
             if student:
                 self.clear_error()
-                self.on_login_submit(email, password)
+                self.on_login_submit(student)
             else:
                 self.set_error("Bu e-posta adresiyle kayıtlı öğrenci bulunamadı.")
 
         except Exception as error:
-            self.set_error("Veritabanı bağlantı hatası!")
             print("Giriş hatası:", error)
+
+            if self.winfo_exists():
+                self.set_error("Giriş sırasında bir hata oluştu!")
 
 
     def set_error(self, message: str):

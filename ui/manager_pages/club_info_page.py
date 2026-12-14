@@ -1,39 +1,19 @@
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from ui.manager_pages.club_edit_popup import ClubEditPopup
-
-
-def get_sample_club_data(club_id: int = 1) -> dict:
-    """Veritabanı bağlanana kadar gösterilecek örnek kulüp verisi."""
-    return {
-        "club_id": club_id,
-        "club_name": "Bilgisayar ve Yapay Zeka Kulübü",
-        "description": (
-            "Üniversitemiz bünyesinde yazılım geliştirme, yapay zeka, gömülü sistemler "
-            "ve ağ teknolojileri alanlarında teknik atölyeler, seminerler ve proje "
-            "ekipleri oluşturan öğrenci kulübü."
-        ),
-        "president": "Zeynep Kaya",
-        "secretary": "Mert Demir",
-        "board_members": [
-            "Elif Yılmaz",
-            "Kerem Arslan",
-            "Selin Çelik",
-        ],
-        "advisor_name": "Dr. Öğr. Üyesi Hakan Öztürk",
-        "advisor_department": "Bilgisayar Mühendisliği Bölümü",
-        "founded_date": "14 Ekim 2019",
-        "total_members": 148,
-        "total_events": 34,
-    }
+from repositories.manager_repository import ManagerRepository
+from tkinter import messagebox
 
 
 class ClubInfoPage(ctk.CTkFrame):
-    def __init__(self, master, club_id: int = 1, club_data: dict | None = None, **kwargs):
+    def __init__(self, master, club_id: int = 1, **kwargs):
         super().__init__(master, fg_color="transparent", **kwargs)
+
         self.club_id = club_id
-        self.data = club_data or get_sample_club_data(club_id)
+        self.repository = ManagerRepository()
         self.popup = None
+
+        self.data = self.repository.get_club_info(club_id)
 
         self.grid_columnconfigure(0, weight=1)
         self._build_ui()
@@ -47,16 +27,46 @@ class ClubInfoPage(ctk.CTkFrame):
             self.popup.focus()
             return
 
-        self.popup = ClubEditPopup(
-            self,
-            club_data=self.data,
-            on_save=self._on_club_saved,
-        )
+        try:
+            options = self.repository.get_club_edit_options(self.club_id)
+
+            self.popup = ClubEditPopup(
+                self,
+                club_data=self.data,
+                available_members=options["members"],
+                available_advisors=options["advisors"],
+                available_departments=options["departments"],
+                on_save=self._on_club_saved,
+            )
+
+        except Exception as e:
+            messagebox.showerror(
+                "Hata",
+                f"Düzenleme seçenekleri yüklenemedi:\n{e}"
+            )
 
     def _on_club_saved(self, updated_data: dict):
-        self.data = updated_data
-        self._clear_ui()
-        self._build_ui()
+        try:
+            self.repository.update_club_info(self.club_id, updated_data)
+
+            self.data = self.repository.get_club_info(self.club_id)
+
+            self._clear_ui()
+            self._build_ui()
+
+            messagebox.showinfo(
+                "Başarılı",
+                "Kulüp bilgileri başarıyla güncellendi."
+            )
+
+            return True
+
+        except Exception as e:
+            messagebox.showerror(
+                "Güncelleme Hatası",
+                str(e)
+            )
+            return False
 
     def _build_ui(self):
         # 1. Üst satır: Kulüp adı + sağda "DÜZENLE" butonu + altında çizgi

@@ -1,4 +1,3 @@
-
 from repositories.member_repository import MemberRepository
 
 
@@ -29,3 +28,9 @@ class MemberService:
 
     def get_announcements(self, member_id):
         return self.repository.get_announcements(member_id)
+
+    def join_club(self, member_id, club_id):
+        return self.repository.join_club(member_id, club_id)
+
+    def register_event(self, member_id, event_id):
+        return self.repository.register_event(member_id, event_id)

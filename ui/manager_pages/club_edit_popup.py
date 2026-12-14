@@ -11,15 +11,6 @@ DEFAULT_DEPARTMENTS = [
 ]
 
 
-def save_club_to_db(club_id: int, updated_data: dict) -> bool:
-    """
-    İleride gerçek SQL Server UPDATE sorgularıyla değiştirilecek fonksiyon.
-    Şimdilik güncellenen veriyi başarıyla işler.
-    """
-    _ = (club_id, updated_data)
-    return True
-
-
 class ConfirmSavePopup(ctk.CTkToplevel):
     """Kaydetmeden önce kalıcı güncelleme onayı alan pop-up."""
 
@@ -479,23 +470,61 @@ class ClubEditPopup(ctk.CTkToplevel):
 
     def _handle_save(self):
         pending_advisor = self.new_advisor_entry.get().strip()
+
         if pending_advisor:
             self._add_new_advisor()
 
         advisor_name = self.advisor_var.get().strip()
         advisor_department = self.department_var.get().strip()
         description_text = self.desc_box.get("1.0", "end").strip()
-        selected_board = [name for name, var in self.board_vars.items() if var.get()]
+
+        selected_board = [
+            name
+            for name, var in self.board_vars.items()
+            if var.get()
+        ]
+
+        # Yönetim kurulu 2, 3 veya 4 kişiden oluşmalı
+        if len(selected_board) not in (2, 3, 4):
+            from tkinter import messagebox
+            messagebox.showwarning(
+                "Eksik Seçim",
+                "Yönetim kurulu için 2, 3 veya 4 kişi seçmelisiniz.",
+                parent=self
+            )
+            return
+
+        president = self.president_var.get().strip()
+        secretary = self.secretary_var.get().strip()
+
+        if not president or not secretary:
+            from tkinter import messagebox
+            messagebox.showwarning(
+                "Eksik Bilgi",
+                "Başkan ve sekreter seçmelisiniz.",
+                parent=self
+            )
+            return
+
+        if president == secretary:
+            from tkinter import messagebox
+            messagebox.showwarning(
+                "Hatalı Seçim",
+                "Başkan ve sekreter aynı kişi olamaz.",
+                parent=self
+            )
+            return
 
         updated = dict(self.club_data)
         updated["advisor_name"] = advisor_name
         updated["advisor_department"] = advisor_department
         updated["description"] = description_text
-        updated["president"] = self.president_var.get().strip()
-        updated["secretary"] = self.secretary_var.get().strip()
+        updated["president"] = president
+        updated["secretary"] = secretary
         updated["board_members"] = selected_board
 
-        if save_club_to_db(updated.get("club_id", 1), updated) and self.on_save:
-            self.on_save(updated)
+        if self.on_save:
+            result = self.on_save(updated)
 
-        self.destroy()
+            if result:
+                self.destroy()
