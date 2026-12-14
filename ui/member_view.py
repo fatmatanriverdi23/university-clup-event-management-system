@@ -127,13 +127,57 @@ class MemberView(ctk.CTkFrame):
             )
             return
 
+        # Üç sütunu barındıran ana alan
+        columns_container = ctk.CTkFrame(
+            self.page_area,
+            fg_color="transparent"
+        )
+        columns_container.grid(
+            row=start_row,
+            column=0,
+            sticky="ew",
+            pady=5
+        )
+
+        for column in range(3):
+            columns_container.grid_columnconfigure(
+                column,
+                weight=1,
+                uniform="event_columns"
+            )
+
+        # Her sütun kendi Frame'i içinde tutulur.
+        # Böylece bir sütundaki kart açıldığında diğer sütunlar etkilenmez.
+        column_frames = []
+
+        for column in range(3):
+            column_frame = ctk.CTkFrame(
+                columns_container,
+                fg_color="transparent"
+            )
+            column_frame.grid(
+                row=0,
+                column=column,
+                sticky="new",
+                padx=6
+            )
+            column_frame.grid_columnconfigure(0, weight=1)
+
+            column_frames.append(column_frame)
+
+        # Etkinlikleri sütunlara sırayla dağıt
         for index, event in enumerate(events):
-            card = EventCard(self.page_area, event)
-            card.grid(
-                row=start_row + index,
-                column=0,
-                sticky="ew",
-                pady=7
+            column_index = index % 3
+            column_frame = column_frames[column_index]
+
+            card = EventCard(
+                column_frame,
+                event,
+                on_register=self._confirm_event_registration
+            )
+            card.pack(
+                fill="x",
+                pady=6
             )
 
     def _show_club_cards(self, clubs, start_row=0):
@@ -280,8 +324,8 @@ class MemberView(ctk.CTkFrame):
 
         self._show_event_cards(upcoming[:3], 4)
 
-        self._section_title("Son Duyurular", 7)
-        self._show_announcement_cards(announcements[:2], 8)
+        self._section_title("Son Duyurular", 5)
+        self._show_announcement_cards(announcements[:2], 6)
 
     def _show_attended_events(self):
         self._page_heading(
