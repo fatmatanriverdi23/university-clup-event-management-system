@@ -1,4 +1,3 @@
-
 from ui.member_view import MemberView
 
 
@@ -19,7 +18,18 @@ class PageManager:
 
         elif page_name == "manager":
             from ui.manager_view import ManagerView
-            self.current_page = ManagerView(self.master, **kwargs)
+            manager_kwargs = {
+                key: value
+                for key, value in kwargs.items()
+                if key in {
+                    "club_id",
+                    "manager_name",
+                    "manager_role",
+                    "on_switch_to_member",
+                    "on_logout",
+                }
+            }
+            self.current_page = ManagerView(self.master, **manager_kwargs)
 
         else:
             raise ValueError(f"Bilinmeyen sayfa: {page_name}")
