@@ -180,28 +180,70 @@ class MemberView(ctk.CTkFrame):
                 pady=6
             )
 
-    def _show_club_cards(self, clubs, start_row=0):
+    
+    def _show_club_cards(self, clubs, start_row=0, on_join=None):
         if not clubs:
             ctk.CTkLabel(
                 self.page_area,
-                text="Henüz bir kulübe üye değilsiniz.",
+                text="Gösterilecek kulüp bulunmuyor.",
                 font=FONTS["page_sub"],
                 text_color=COLORS["text_muted"]
             ).grid(
                 row=start_row,
                 column=0,
-                sticky="w"
+                sticky="w",
+                pady=12
             )
             return
 
-        for index, club in enumerate(clubs):
-            card = ClubCard(self.page_area, club)
-            card.grid(
-                row=start_row + index,
-                column=0,
-                sticky="ew",
-                pady=8
+        # Üç bağımsız sütun
+        columns_container = ctk.CTkFrame(
+            self.page_area,
+            fg_color="transparent"
+        )
+        columns_container.grid(
+            row=start_row,
+            column=0,
+            sticky="ew",
+            pady=5
+        )
+
+        for column in range(3):
+            columns_container.grid_columnconfigure(
+                column,
+                weight=1,
+                uniform="club_columns"
             )
+
+        column_frames = []
+
+        for column in range(3):
+            column_frame = ctk.CTkFrame(
+                columns_container,
+                fg_color="transparent"
+            )
+            column_frame.grid(
+                row=0,
+                column=column,
+                sticky="new",
+                padx=6
+            )
+            column_frame.grid_columnconfigure(0, weight=1)
+            column_frames.append(column_frame)
+
+        for index, club in enumerate(clubs):
+            column_index = index % 3
+
+            card = ClubCard(
+                column_frames[column_index],
+                club,
+                on_join=on_join
+            )
+            card.pack(
+                fill="x",
+                pady=6
+            )
+
 
     def _show_announcement_cards(self, announcements, start_row=0):
         if not announcements:
@@ -361,10 +403,11 @@ class MemberView(ctk.CTkFrame):
 
         self._show_club_cards(self.data["clubs"], 2)
 
+    
     def _show_discover_clubs(self):
         self._page_heading(
             "Kulüpleri Keşfet",
-            "İlginizi çeken kulübe katılmak için başvuru oluşturabilirsiniz."
+            "İlginizi çeken kulübü seçerek detaylarını inceleyebilir ve katılım başvurusu oluşturabilirsiniz."
         )
 
         joined_ids = {
@@ -376,33 +419,12 @@ class MemberView(ctk.CTkFrame):
             if club["id"] not in joined_ids
         ]
 
-        if not available:
-            ctk.CTkLabel(
-                self.page_area,
-                text="Katılabileceğiniz yeni bir kulüp bulunmuyor.",
-                font=FONTS["page_sub"],
-                text_color=COLORS["text_muted"]
-            ).grid(
-                row=2,
-                column=0,
-                sticky="w",
-                pady=12
-            )
-            return
+        self._show_club_cards(
+            available,
+            start_row=2,
+            on_join=self._confirm_club_membership
+        )
 
-        for index, club in enumerate(available):
-            card = ClubCard(
-                self.page_area,
-                club,
-                on_join=self._confirm_club_membership
-            )
-
-            card.grid(
-                row=index + 2,
-                column=0,
-                sticky="ew",
-                pady=8
-            )
 
     def _confirm_event_registration(self, event):
         if event["status"] in ("Katılacağım", "Katıldım"):

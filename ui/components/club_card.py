@@ -17,111 +17,133 @@ class ClubCard(ctk.CTkFrame):
 
         self.club = club
         self.on_join = on_join
+        self.details_visible = False
 
         self.grid_columnconfigure(0, weight=1)
 
+        # Başlık ve açma-kapama oku
+        header = ctk.CTkFrame(self, fg_color="transparent")
+        header.grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            padx=14,
+            pady=12
+        )
+        header.grid_columnconfigure(0, weight=1)
+
         ctk.CTkLabel(
-            self,
+            header,
             text=club.get("name", "Kulüp"),
-            font=("Helvetica", 17, "bold"),
+            font=("Helvetica", 15, "bold"),
             text_color=COLORS["text_dark"],
-            anchor="w"
-        ).grid(row=0, column=0, sticky="ew", padx=18, pady=(18, 8))
+            anchor="w",
+            justify="left",
+            wraplength=220
+        ).grid(
+            row=0,
+            column=0,
+            sticky="ew",
+            padx=(0, 5)
+        )
 
-        role = club.get("role", "Henüz üye değilsiniz")
+        self.toggle_button = ctk.CTkButton(
+            header,
+            text="⌄",
+            width=30,
+            height=30,
+            corner_radius=8,
+            fg_color="transparent",
+            hover_color=COLORS["card_border"],
+            text_color=COLORS["text_dark"],
+            font=("Helvetica", 20, "bold"),
+            command=self._toggle_details
+        )
+        self.toggle_button.grid(row=0, column=1, sticky="e")
+
+        # Açılır detay alanı
+        self.details_frame = ctk.CTkFrame(
+            self,
+            fg_color="transparent"
+        )
+        self.details_frame.grid_columnconfigure(0, weight=1)
+
+        if club.get("role"):
+            ctk.CTkLabel(
+                self.details_frame,
+                text=f'Pozisyon: {club["role"]}',
+                font=FONTS["label"],
+                text_color=COLORS["primary"],
+                anchor="w"
+            ).grid(
+                row=0,
+                column=0,
+                sticky="ew",
+                padx=14,
+                pady=(5, 8)
+            )
 
         ctk.CTkLabel(
-            self,
-            text=f"Pozisyon: {role}" if club.get("role") else role,
-            font=FONTS["label"],
-            text_color=COLORS["primary"],
-            anchor="w"
-        ).grid(row=1, column=0, sticky="ew", padx=18, pady=4)
-
-        ctk.CTkLabel(
-            self,
+            self.details_frame,
             text=f'📍 {club.get("location") or "Konum bilgisi bulunmuyor"}',
             font=FONTS["small"],
             text_color=COLORS["text_muted"],
-            anchor="w"
-        ).grid(row=2, column=0, sticky="ew", padx=18, pady=4)
+            anchor="w",
+            wraplength=250
+        ).grid(
+            row=1,
+            column=0,
+            sticky="ew",
+            padx=14,
+            pady=5
+        )
+
+        description = club.get("description") or "Açıklama bulunmuyor."
 
         ctk.CTkLabel(
-            self,
-            text=club.get("description", ""),
+            self.details_frame,
+            text=description,
             font=FONTS["small"],
             text_color=COLORS["text_muted"],
             anchor="w",
-            wraplength=600,
-            justify="left"
-        ).grid(row=3, column=0, sticky="ew", padx=18, pady=(8, 10))
+            justify="left",
+            wraplength=250
+        ).grid(
+            row=2,
+            column=0,
+            sticky="ew",
+            padx=14,
+            pady=(5, 12)
+        )
 
-        if on_join is not None:
-            self.join_button = ctk.CTkButton(
-                self,
+        # Yalnızca keşfedilen kulüplerde katıl butonu gösterilir.
+        if self.on_join is not None:
+            ctk.CTkButton(
+                self.details_frame,
                 text="Kulübe Katıl",
-                width=125,
                 height=34,
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
-                command=self._show_confirmation
-            )
-
-            self.join_button.grid(
-                row=4,
+                command=lambda: self.on_join(self.club)
+            ).grid(
+                row=3,
                 column=0,
-                sticky="e",
-                padx=18,
-                pady=(0, 16)
+                sticky="ew",
+                padx=14,
+                pady=(0, 14)
             )
 
-    def _show_confirmation(self):
-        dialog = ctk.CTkToplevel(self)
-        dialog.title("Kulüp Katılımı")
-        dialog.geometry("400x210")
-        dialog.resizable(False, False)
-        dialog.transient(self.winfo_toplevel())
-        dialog.grab_set()
-
-        ctk.CTkLabel(
-            dialog,
-            text="Kulübe katılmak istiyor musunuz?",
-            font=("Helvetica", 16, "bold"),
-            text_color=COLORS["text_dark"]
-        ).pack(pady=(25, 15))
-
-        ctk.CTkLabel(
-            dialog,
-            text=f'"{self.club["name"]}" kulübüne katılım başvurusu oluşturulacak.',
-            font=FONTS["input"],
-            text_color=COLORS["text_dark"],
-            wraplength=340,
-            justify="center"
-        ).pack(padx=20, pady=10)
-
-        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
-        buttons.pack(pady=18)
-
-        ctk.CTkButton(
-            buttons,
-            text="Vazgeç",
-            width=110,
-            fg_color="#94A3B8",
-            hover_color="#64748B",
-            command=dialog.destroy
-        ).pack(side="left", padx=8)
-
-        ctk.CTkButton(
-            buttons,
-            text="Evet, Katıl",
-            width=120,
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            command=lambda: self._confirm_join(dialog)
-        ).pack(side="left", padx=8)
-
-    def _confirm_join(self, dialog):
-        dialog.destroy()
-
-        if self.on_join:
-            self.on_join(self.club)
+    def _toggle_details(self):
+        if self.details_visible:
+            self.details_frame.grid_remove()
+            self.toggle_button.configure(text="⌄")
+            self.details_visible = False
+        else:
+            self.details_frame.grid(
+                row=1,
+                column=0,
+                sticky="ew",
+                pady=(0, 2)
+            )
+            self.toggle_button.configure(text="⌃")
+            self.details_visible = True
