@@ -211,8 +211,10 @@ class ManagerView(ctk.CTkFrame):
                 command=self.on_logout,
             ).grid(row=1, column=0, sticky="ew")
 
+    
     def _add_nav_button(self, parent, row, key, icon, text, indent=0, bold=True, pady=2):
         label_text = f"{icon}   {text}" if icon else text
+
         btn = ctk.CTkButton(
             parent,
             text=label_text,
@@ -220,27 +222,33 @@ class ManagerView(ctk.CTkFrame):
             height=36 if bold else 30,
             corner_radius=8,
             fg_color="transparent",
-            hover_color="#1F3252",
+            hover_color=COLORS["sidebar_accent"],
             text_color=COLORS["text_light"] if bold else "#CBD5E1",
             font=("Helvetica", 13, "bold") if bold else ("Helvetica", 12),
             command=lambda k=key: self.show_page(k),
         )
-        btn.grid(row=row, column=0, sticky="ew", padx=(14 + indent, 14), pady=pady)
+
+        btn.grid(
+            row=row,
+            column=0,
+            sticky="ew",
+            padx=(14 + indent, 14),
+            pady=pady
+        )
+
         self.nav_buttons[key] = (btn, bold)
 
+
+    
     def _set_active_nav(self, active_key):
         self.active_nav_key = active_key
+
         for key, (btn, bold) in self.nav_buttons.items():
-            if key == active_key:
-                btn.configure(
-                    fg_color=COLORS["primary"],
-                    text_color=COLORS["text_light"],
-                )
-            else:
-                btn.configure(
-                    fg_color="transparent",
-                    text_color=COLORS["text_light"] if bold else "#CBD5E1",
-                )
+            btn.configure(
+                fg_color="transparent",
+                text_color=COLORS["text_light"] if bold else "#CBD5E1",
+            )
+
 
     def _build_content_area(self):
         self.content_area = ctk.CTkFrame(
