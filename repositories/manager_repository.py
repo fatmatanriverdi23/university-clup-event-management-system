@@ -1,17 +1,23 @@
-from config.db_config import get_connection
+from datetime import date, datetime
 import random
+from config.db_config import get_connection
 
 
 class ManagerRepository:
-    
+    def _open_connection(self):
+        try:
+            return get_connection()
+        except Exception as exc:
+            raise RuntimeError(f"Veritabanı bağlantı hatası: {exc}") from exc
+
     def get_club_info(self, club_id):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
 
             cursor.execute("""
-            SELECT
+                SELECT
                     K.KulupID,
                     K.KulupAd,
                     K.Aciklama,
@@ -75,19 +81,18 @@ class ManagerRepository:
                     if club.KurulusTarihi else "—"
                 ),
                 "total_members": club.UyeSayisi,
-                "total_events": club.EtkinlikSayisi
+                "total_events": club.EtkinlikSayisi,
             }
 
         finally:
             connection.close()
 
     def get_club_edit_options(self, club_id):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
 
-            # Yalnızca bu kulübün aktif üyeleri
             cursor.execute("""
                 SELECT O.OgrenciNo, O.AdSoyad
                 FROM OGRENCI O
@@ -117,20 +122,18 @@ class ManagerRepository:
             return {
                 "members": [m.AdSoyad for m in members],
                 "advisors": [a.DanismanAd for a in advisors],
-                "departments": [d.BolumAd for d in departments]
+                "departments": [d.BolumAd for d in departments],
             }
 
         finally:
             connection.close()
 
-    
     def update_club_info(self, club_id, updated_data):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
 
-            # Yönetim kurulu için 2 veya 4 kişi seçilmeli
             board_members = updated_data["board_members"]
 
             if len(board_members) not in (2, 3, 4):
@@ -138,14 +141,12 @@ class ManagerRepository:
                     "Yönetim kurulu için 2 veya 4 öğrenci seçmelisiniz."
                 )
 
-            # Başkan ve sekreter aynı kişi olamaz
             president_name = updated_data["president"]
             secretary_name = updated_data["secretary"]
 
             if president_name == secretary_name:
                 raise ValueError("Başkan ve sekreter aynı kişi olamaz.")
 
-            # Bölüm ID'sini bul
             cursor.execute("""
                 SELECT BolumID
                 FROM BOLUM
@@ -157,7 +158,6 @@ class ManagerRepository:
             if department is None:
                 raise ValueError("Seçilen bölüm bulunamadı.")
 
-            # Danışmanı bul veya ekle
             cursor.execute("""
                 SELECT DanismanID
                 FROM DANISMAN
@@ -165,7 +165,7 @@ class ManagerRepository:
                   AND DanismanBolum = ?
             """, (
                 updated_data["advisor_name"],
-                department.BolumID
+                department.BolumID,
             ))
 
             advisor = cursor.fetchone()
@@ -177,14 +177,13 @@ class ManagerRepository:
                     VALUES (?, ?)
                 """, (
                     updated_data["advisor_name"],
-                    department.BolumID
+                    department.BolumID,
                 ))
 
                 advisor_id = cursor.fetchone().DanismanID
             else:
                 advisor_id = advisor.DanismanID
 
-            # Başkanın öğrenci numarasını bul
             cursor.execute("""
                 SELECT OgrenciNo
                 FROM OGRENCI
@@ -200,7 +199,6 @@ class ManagerRepository:
 
             president_no = president_rows[0].OgrenciNo
 
-            # Sekreterin öğrenci numarasını bul
             cursor.execute("""
                 SELECT OgrenciNo
                 FROM OGRENCI
@@ -216,7 +214,6 @@ class ManagerRepository:
 
             secretary_no = secretary_rows[0].OgrenciNo
 
-            # Başkan ve sekreter bu kulübün aktif üyeleri olmalı
             cursor.execute("""
                 SELECT COUNT(*)
                 FROM UYELIK
@@ -230,7 +227,6 @@ class ManagerRepository:
                     "Başkan ve sekreter kulübün aktif üyeleri olmalıdır."
                 )
 
-            # Yönetim kurulu üyelerinin öğrenci numaralarını bul
             board_numbers = []
 
             for name in board_members:
@@ -259,7 +255,6 @@ class ManagerRepository:
 
                 board_numbers.append(student_no)
 
-            # Seçilen öğrenciler bu kulübün aktif üyeleri olmalı
             for student_no in board_numbers:
                 cursor.execute("""
                     SELECT COUNT(*)
@@ -274,7 +269,6 @@ class ManagerRepository:
                         "Yönetim kurulu üyeleri kulübün aktif üyeleri olmalıdır."
                     )
 
-                # Öğrenci başka bir kulübün başkanı veya sekreteri mi?
                 cursor.execute("""
                     SELECT COUNT(*)
                     FROM KULUP
@@ -288,7 +282,6 @@ class ManagerRepository:
                         "yönetim kuruluna seçilemez."
                     )
 
-                # Öğrenci başka bir kulübün yönetim kurulunda mı?
                 cursor.execute("""
                     SELECT COUNT(*)
                     FROM UYELIK
@@ -304,7 +297,6 @@ class ManagerRepository:
                         "kurulunda bulunamaz."
                     )
 
-            # Kulüp bilgilerini güncelle
             cursor.execute("""
                 UPDATE KULUP
                 SET Aciklama = ?,
@@ -317,7 +309,7 @@ class ManagerRepository:
                 advisor_id,
                 president_no,
                 secretary_no,
-                club_id
+                club_id,
             ))
 
             if cursor.rowcount == 0:
@@ -329,13 +321,12 @@ class ManagerRepository:
                 WHERE KulupID = ?
                 AND UyelikDurumu = N'Aktif'
                 AND Rol IN (
-                N'Başkan',
-                N'Sekreter',
-                N'Yönetim Kurulu'
+                    N'Başkan',
+                    N'Sekreter',
+                    N'Yönetim Kurulu'
                 )
             """, (club_id,))
 
-            # Başkan ve sekreter rollerini güncelle
             cursor.execute("""
                 UPDATE UYELIK
                 SET Rol = CASE
@@ -350,10 +341,9 @@ class ManagerRepository:
                 secretary_no,
                 club_id,
                 president_no,
-                secretary_no
+                secretary_no,
             ))
 
-            # Yeni yönetim kurulu üyelerini güncelle
             for student_no in board_numbers:
                 cursor.execute("""
                     UPDATE UYELIK
@@ -373,14 +363,12 @@ class ManagerRepository:
         finally:
             connection.close()
 
-    
     def assign_all_board_members(self):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
 
-            # Bütün kulüpleri getir
             cursor.execute("""
                 SELECT KulupID, KulupAd, BaskanNo, SekreterNo
                 FROM KULUP
@@ -388,7 +376,6 @@ class ManagerRepository:
 
             clubs = cursor.fetchall()
 
-            # Bütün başkan ve sekreterleri ayır
             reserved_students = set()
 
             for club in clubs:
@@ -398,7 +385,6 @@ class ManagerRepository:
                 if club.SekreterNo:
                     reserved_students.add(club.SekreterNo)
 
-            # Kulüplerin aktif üyelerini getir
             club_candidates = {}
 
             for club in clubs:
@@ -419,31 +405,24 @@ class ManagerRepository:
 
                 club_candidates[club.KulupID] = {
                     "name": club.KulupAd,
-                    "candidates": candidates
+                    "candidates": candidates,
                 }
 
-            # Her kulüpte en az iki aday bulunmalı
             for club_id, data in club_candidates.items():
                 if len(data["candidates"]) < 2:
                     raise ValueError(
                         f"{data['name']} kulübünde yeterli aday yok."
                     )
 
-            # Kulüpleri aday sayısına göre sırala.
-            # Önce aday havuzu küçük olanlar işlenecek.
             ordered_clubs = sorted(
                 club_candidates.keys(),
-                key=lambda cid: len(
-                    club_candidates[cid]["candidates"]
-                )
+                key=lambda cid: len(club_candidates[cid]["candidates"]),
             )
 
             assigned_students = set()
             assignments = {club_id: [] for club_id in club_candidates}
 
-            # Birinci aşama: Her kulübe iki kişi ata
             for club_id in ordered_clubs:
-
                 candidates = [
                     student
                     for student in club_candidates[club_id]["candidates"]
@@ -456,30 +435,24 @@ class ManagerRepository:
                         "kulübüne iki kişi atanamadı."
                     )
 
-                # Başka kulüplerde de aday olanları mümkün olduğunca koru
                 def candidate_priority(student):
-                    other_clubs = sum(
+                    return sum(
                         student in data["candidates"]
                         for other_id, data in club_candidates.items()
                         if other_id != club_id
                     )
-                    return other_clubs
 
                 candidates.sort(key=candidate_priority)
 
-                selected = random.sample(candidates[:max(2, len(candidates))],
-                                         2)
+                selected = random.sample(candidates[:max(2, len(candidates))], 2)
 
                 assignments[club_id].extend(selected)
                 assigned_students.update(selected)
 
-            # İkinci aşama: Kalan uygun öğrencileri dağıt
             for club_id in ordered_clubs:
-
                 target_size = random.randint(2, 4)
 
                 while len(assignments[club_id]) < target_size:
-
                     candidates = [
                         student
                         for student in club_candidates[club_id]["candidates"]
@@ -494,7 +467,6 @@ class ManagerRepository:
                     assignments[club_id].append(selected)
                     assigned_students.add(selected)
 
-            # Her kulübe en az iki kişi atanmış mı?
             for club_id, members in assignments.items():
                 if len(members) < 2:
                     raise ValueError(
@@ -502,7 +474,6 @@ class ManagerRepository:
                         "kulübüne yeterli kişi atanamadı."
                     )
 
-            # Eski yönetim kurulu rollerini sıfırla
             cursor.execute("""
                 UPDATE UYELIK
                 SET Rol = N'Üye'
@@ -510,11 +481,9 @@ class ManagerRepository:
                   AND Rol = N'Yönetim Kurulu'
             """)
 
-            # Yeni rolleri veritabanına kaydet
             results = []
 
             for club_id, members in assignments.items():
-
                 for student in members:
                     cursor.execute("""
                         UPDATE UYELIK
@@ -526,7 +495,7 @@ class ManagerRepository:
 
                 results.append({
                     "club_name": club_candidates[club_id]["name"],
-                    "board_count": len(members)
+                    "board_count": len(members),
                 })
 
             connection.commit()
@@ -540,7 +509,7 @@ class ManagerRepository:
             connection.close()
 
     def get_club_members(self, club_id):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
@@ -589,7 +558,7 @@ class ManagerRepository:
                         "Yönetim Kurulu Üyesi"
                         if member.Rol == "Yönetim Kurulu"
                         else member.Rol
-                    )
+                    ),
                 }
                 for member in members
             ]
@@ -598,13 +567,12 @@ class ManagerRepository:
             connection.close()
 
     def update_member_status(self, club_id, member_id, new_status):
-        connection = get_connection()
+        connection = self._open_connection()
 
         try:
             cursor = connection.cursor()
 
             if new_status == "Pasif":
-                # Başkan veya sekreter pasife alınamaz.
                 cursor.execute("""
                     SELECT COUNT(*)
                     FROM KULUP
@@ -650,5 +618,185 @@ class ManagerRepository:
             connection.rollback()
             raise
 
+        finally:
+            connection.close()
+
+    def get_club_events(self, club_id):
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT
+                    E.EtkinlikID,
+                    E.KulupID,
+                    K.KulupAd,
+                    E.EtkinlikAd,
+                    E.MekanAd,
+                    E.Aciklama,
+                    E.EtkinlikTarihi,
+                    E.Tur,
+                    E.Kontenjan,
+                    E.EtkinlikDurumu
+                FROM ETKINLIK E
+                INNER JOIN KULUP K
+                    ON E.KulupID = K.KulupID
+                WHERE E.KulupID = ?
+                ORDER BY E.EtkinlikTarihi DESC, E.EtkinlikID DESC
+            """, (club_id,))
+
+            event_rows = cursor.fetchall()
+            today = date.today()
+            events = []
+
+            for ev in event_rows:
+                raw_date = ev.EtkinlikTarihi
+                ev_date_obj = None
+                if isinstance(raw_date, datetime):
+                    ev_date_obj = raw_date.date()
+                elif isinstance(raw_date, date):
+                    ev_date_obj = raw_date
+                elif isinstance(raw_date, str) and raw_date:
+                    for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
+                        try:
+                            ev_date_obj = datetime.strptime(raw_date[:10], fmt).date()
+                            break
+                        except ValueError:
+                            continue
+
+                durum = (ev.EtkinlikDurumu or "").strip().lower()
+                if durum in ("geçmiş", "gecmis", "tamamlandı", "tamamlandi", "pasif"):
+                    category = "Geçmiş"
+                elif ev_date_obj is not None and ev_date_obj < today:
+                    category = "Geçmiş"
+                else:
+                    category = "Yaklaşan"
+
+                date_str = (
+                    raw_date.strftime("%d.%m.%Y")
+                    if isinstance(raw_date, (date, datetime))
+                    else (str(raw_date)[:10] if raw_date else "-")
+                )
+                time_str = (
+                    raw_date.strftime("%H:%M")
+                    if isinstance(raw_date, datetime)
+                    else "-"
+                )
+
+                cursor.execute("""
+                    SELECT
+                        O.OgrenciNo,
+                        O.AdSoyad,
+                        O.Eposta,
+                        EK.KatilimDurumu
+                    FROM ETKINLIK_KAYIT EK
+                    INNER JOIN OGRENCI O
+                        ON EK.OgrenciNo = O.OgrenciNo
+                    WHERE EK.EtkinlikID = ?
+                    ORDER BY O.AdSoyad ASC, O.OgrenciNo ASC
+                """, (ev.EtkinlikID,))
+
+                participants = []
+                for p in cursor.fetchall():
+                    katilim = (p.KatilimDurumu or "").strip().lower()
+                    participants.append({
+                        "ogrenci_no": str(p.OgrenciNo).strip(),
+                        "name": (p.AdSoyad or "").strip(),
+                        "email": (p.Eposta or "").strip(),
+                        "attended": katilim in ("katıldı", "katildi", "1", "true", "evet"),
+                    })
+
+                events.append({
+                    "id": ev.EtkinlikID,
+                    "club_id": ev.KulupID,
+                    "name": (ev.EtkinlikAd or "Etkinlik").strip(),
+                    "club": (ev.KulupAd or "").strip(),
+                    "event_type": "" if ev.Tur is None else str(ev.Tur).strip(),
+                    "date": date_str,
+                    "time": time_str,
+                    "location": (ev.MekanAd or "-").strip(),
+                    "capacity": "" if ev.Kontenjan is None else str(ev.Kontenjan),
+                    "description": "" if ev.Aciklama is None else str(ev.Aciklama).strip(),
+                    "category": category,
+                    "participants": participants,
+                })
+
+            return events
+        finally:
+            connection.close()
+
+    def find_student_for_attendance(self, query):
+        cleaned = (query or "").strip()
+        if not cleaned:
+            return None
+
+        like_pattern = f"%{cleaned}%"
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT TOP 1
+                    OgrenciNo,
+                    AdSoyad,
+                    Eposta
+                FROM OGRENCI
+                WHERE LOWER(OgrenciNo) = LOWER(?)
+                   OR LOWER(Eposta) = LOWER(?)
+                   OR LOWER(AdSoyad) LIKE LOWER(?)
+                ORDER BY
+                    CASE
+                        WHEN LOWER(OgrenciNo) = LOWER(?) THEN 0
+                        WHEN LOWER(Eposta) = LOWER(?) THEN 1
+                        ELSE 2
+                    END
+            """, (cleaned, cleaned, like_pattern, cleaned, cleaned))
+
+            row = cursor.fetchone()
+            if not row:
+                return None
+
+            return {
+                "ogrenci_no": str(row.OgrenciNo).strip(),
+                "name": (row.AdSoyad or "").strip(),
+                "email": (row.Eposta or "").strip(),
+            }
+        finally:
+            connection.close()
+
+    def save_event_attendance(self, event_id, participants):
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+            for person in participants:
+                ogrenci_no = str(person["ogrenci_no"]).strip()
+                durum_text = "Katıldı" if person.get("attended") else "Katılmadı"
+
+                cursor.execute("""
+                    SELECT 1
+                    FROM ETKINLIK_KAYIT
+                    WHERE EtkinlikID = ?
+                      AND OgrenciNo = ?
+                """, (event_id, ogrenci_no))
+
+                if cursor.fetchone() is not None:
+                    cursor.execute("""
+                        UPDATE ETKINLIK_KAYIT
+                        SET KatilimDurumu = ?
+                        WHERE EtkinlikID = ?
+                          AND OgrenciNo = ?
+                    """, (durum_text, event_id, ogrenci_no))
+                else:
+                    cursor.execute("""
+                        INSERT INTO ETKINLIK_KAYIT (OgrenciNo, EtkinlikID, KayitTarihi, KatilimDurumu)
+                        VALUES (?, ?, CAST(GETDATE() AS DATE), ?)
+                    """, (ogrenci_no, event_id, durum_text))
+
+            connection.commit()
+            return True
+        except Exception:
+            connection.rollback()
+            raise
         finally:
             connection.close()

@@ -2,7 +2,8 @@
 import customtkinter as ctk
 from ui.manager_pages.club_info_page import ClubInfoPage
 from ui.manager_pages.members_page import MembersPage
-from ui.manager_pages.events_page import EventsPage, get_sample_events
+from ui.manager_pages.events_page import EventsPage
+from repositories.manager_repository import ManagerRepository
 from ui.theme import COLORS, FONTS
 
 
@@ -32,10 +33,11 @@ class ManagerView(ctk.CTkFrame):
         self.on_logout = on_logout
         self.active_nav_key = None
         self.nav_buttons = {}
+        self.repo = ManagerRepository()
 
         # Etkinlik listesini ManagerView seviyesinde tutuyoruz;
         # sayfa değişse bile yeni eklenen etkinlikler ve yoklamalar korunur.
-        self.events_cache = get_sample_events(self.club_id)
+        self.events_cache = self.repo.get_club_events(self.club_id)
 
         self.grid_columnconfigure(0, weight=0)
         self.grid_columnconfigure(1, weight=1)
@@ -211,7 +213,6 @@ class ManagerView(ctk.CTkFrame):
                 command=self.on_logout,
             ).grid(row=1, column=0, sticky="ew")
 
-    
     def _add_nav_button(self, parent, row, key, icon, text, indent=0, bold=True, pady=2):
         label_text = f"{icon}   {text}" if icon else text
 
@@ -233,13 +234,11 @@ class ManagerView(ctk.CTkFrame):
             column=0,
             sticky="ew",
             padx=(14 + indent, 14),
-            pady=pady
+            pady=pady,
         )
 
         self.nav_buttons[key] = (btn, bold)
 
-
-    
     def _set_active_nav(self, active_key):
         self.active_nav_key = active_key
 
@@ -248,7 +247,6 @@ class ManagerView(ctk.CTkFrame):
                 fg_color="transparent",
                 text_color=COLORS["text_light"] if bold else "#CBD5E1",
             )
-
 
     def _build_content_area(self):
         self.content_area = ctk.CTkFrame(
