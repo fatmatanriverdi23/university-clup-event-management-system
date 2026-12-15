@@ -32,7 +32,9 @@ class MemberView(ctk.CTkFrame):
         self.sidebar = Sidebar(
             self,
             on_navigate=self.show_page,
-            on_logout=self._logout
+            on_logout=self._logout,
+            member_name=self.member["name"],
+            member_role="Üye"
         )
         self.sidebar.grid(row=0, column=0, sticky="ns")
 
