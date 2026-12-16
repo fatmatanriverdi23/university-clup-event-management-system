@@ -172,7 +172,7 @@ class LoginView(ctk.CTkFrame):
             corner_radius=8,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text_light"],
+            text_color=COLORS["on_primary"],
             command=self._handle_submit,
         )
         self.login_btn.grid(row=5, column=0, padx=36, pady=(4, 24), sticky="ew")

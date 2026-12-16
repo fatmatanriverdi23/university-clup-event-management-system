@@ -66,7 +66,7 @@ class EventCard(ctk.CTkFrame):
             self,
             text=event.get("club", ""),
             font=FONTS["small"],
-            text_color=COLORS["primary"],
+            text_color=COLORS["accent_text"],
             anchor="w"
         ).grid(
             row=1,
@@ -131,6 +131,7 @@ class EventCard(ctk.CTkFrame):
                 height=34,
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
+                text_color=COLORS["on_primary"],
                 command=lambda: self.on_register(self.event)
             )
             self.register_button.grid(

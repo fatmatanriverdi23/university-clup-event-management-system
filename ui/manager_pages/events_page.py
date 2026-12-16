@@ -15,12 +15,14 @@ class EventsPage(ctk.CTkFrame):
         mode: str = "overview",
         events_data: list[dict] | None = None,
         on_navigate=None,
+        on_events_changed=None,
         **kwargs,
     ):
         super().__init__(master, fg_color="transparent", **kwargs)
         self.club_id = club_id
         self.mode = mode
         self.on_navigate = on_navigate
+        self.on_events_changed = on_events_changed
         self.repo = ManagerRepository()
         self.load_error = None
 
@@ -35,6 +37,9 @@ class EventsPage(ctk.CTkFrame):
     def _load_events_from_db(self) -> list[dict]:
         try:
             self.load_error = None
+            if self.on_events_changed:
+                # ManagerView önbelleğini de güncelle; sayfa değişince eski liste görünmesin.
+                return self.on_events_changed()
             return self.repo.get_club_events(self.club_id)
         except Exception as exc:
             self.load_error = f"Etkinlik verileri yüklenemedi: {exc}"
@@ -173,8 +178,6 @@ class EventsPage(ctk.CTkFrame):
 
     def _on_event_created(self, new_event: dict):
         self.events = self._load_events_from_db()
-        if not self.events:
-            self.events.insert(0, new_event)
         if self.on_navigate:
             self.on_navigate(
                 "events_upcoming" if new_event.get("category") != "Geçmiş" else "events_past"

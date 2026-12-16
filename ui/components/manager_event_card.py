@@ -1,13 +1,27 @@
 # ui/components/manager_event_card.py
+from datetime import datetime, date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
+
+
+def _is_event_past(event: dict) -> bool:
+    if event.get("category") == "Geçmiş":
+        return True
+    raw_date = str(event.get("date") or "").strip()
+    for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+        try:
+            parsed = datetime.strptime(raw_date, fmt).date()
+            return parsed < date.today()
+        except ValueError:
+            continue
+    return False
 
 
 class ManagerEventCard(ctk.CTkFrame):
     """
     Yönetici görünümü için özel etkinlik kartı.
-    Durum satırı veya üye kayıt butonu içermez; Etkinlik Türü, Kontenjan,
-    açılır Açıklama ve sağ altta 'Katılanları Gir' butonu sunar.
+    Yaklaşan etkinliklerde 'Katılımcıları Görüntüle', geçmiş etkinliklerde
+    'Katılanları Gir' butonu gösterir.
     """
 
     def __init__(self, master, event: dict, on_open_attendance=None, **kwargs):
@@ -22,6 +36,7 @@ class ManagerEventCard(ctk.CTkFrame):
         self.event = event
         self.on_open_attendance = on_open_attendance
         self.desc_visible = False
+        self.is_past = _is_event_past(event)
 
         self.grid_columnconfigure(0, weight=1)
         self._build_card()
@@ -43,7 +58,7 @@ class ManagerEventCard(ctk.CTkFrame):
             self,
             text=self.event.get("club", ""),
             font=FONTS["small"],
-            text_color=COLORS["primary"],
+            text_color=COLORS["accent_text"],
             anchor="w",
             justify="left",
             wraplength=250,
@@ -165,19 +180,21 @@ class ManagerEventCard(ctk.CTkFrame):
             wraplength=235,
         ).grid(row=0, column=0, sticky="ew", padx=10, pady=8)
 
-        # 7. Sağ alt köşede "Katılanları Gir" butonu
+        # 7. Sağ alt köşede duruma göre buton
         footer = ctk.CTkFrame(self, fg_color="transparent")
         footer.grid(row=8, column=0, sticky="ew", padx=14, pady=(10, 14))
         footer.grid_columnconfigure(0, weight=1)
 
+        action_text = "Katılanları Gir" if self.is_past else "Katılımcıları Görüntüle"
+
         ctk.CTkButton(
             footer,
-            text="Katılanları Gir",
+            text=action_text,
             height=34,
             corner_radius=8,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            text_color=COLORS["text_light"],
+            text_color=COLORS["on_primary"],
             font=FONTS["button"],
             command=lambda: self.on_open_attendance(self.event)
             if self.on_open_attendance

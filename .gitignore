@@ -3,5 +3,5 @@ __pycache__/
 .venv/
 venv/
 .env
-.DS_Storepip freeze > requirements.txt
+.DS_Store
 dev_run.py

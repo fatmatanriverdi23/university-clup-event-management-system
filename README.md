@@ -57,6 +57,8 @@ Projede bulunan `sql` klasöründeki dosyaları aşağıdaki sırayla çalışt�
 İlk dosya veritabanını ve tabloları oluşturur.
 İkinci dosya örnek verileri ekler.
 
+> Veritabanını daha önce kurduysanız aşağıdaki [Veritabanı Güncellemeleri](#veritabanı-güncellemeleri) bölümüne bakın.
+
 ### 6. Python Bağlantı Ayarları
 - Proje ana klasöründeki `.env.example` dosyasını kopyalayın.
 - Kopyanın adını `.env` olarak değiştirin.
@@ -72,3 +74,34 @@ source .venv/bin/activate
 pip install -r requirements.txt
 python main.py
 ```
+
+## Veritabanı Güncellemeleri
+
+Veritabanını önceden kurduysanız, projeyi güncelledikten sonra aşağıdaki değişiklikleri kendi veritabanınıza uygulayın.
+
+### Etkinlik saati (`EtkinlikSaati` kolonu)
+
+`ETKINLIK` tablosuna etkinlik saatini tutan `EtkinlikSaati` kolonu eklendi. Bu kolon olmadan etkinlik sayfaları açılırken şu hata alınır:
+
+```
+Invalid column name 'EtkinlikSaati'
+```
+
+İki seçenekten birini uygulayın:
+
+**A) Mevcut veritabanını koruyarak güncelleme**
+
+`sql/add_etkinlik_saati.sql` dosyasını çalıştırın. Kolon zaten varsa hiçbir şey yapmaz; birden fazla kez çalıştırılabilir. Mevcut etkinliklerin saati boş kalır ve uygulamada `-` olarak görünür.
+
+**B) Veritabanını sıfırdan kurma**
+
+Önceki verileriniz silinir. Örnek etkinlikler saatleriyle birlikte gelir.
+
+```sql
+USE master;
+DROP DATABASE UniversiteKulupSistemi;
+```
+
+Ardından `create_tables.sql` ve `sample_data.sql` dosyalarını sırayla çalıştırın.
+
+> Not: Güncel `sample_data.sql`, `EtkinlikSaati` kolonunu içerir; bu yüzden kolonu olmayan eski bir tabloya yüklenemez.

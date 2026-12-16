@@ -154,8 +154,8 @@ class MembersPage(ctk.CTkFrame):
             height=36,
             corner_radius=8,
             fg_color=COLORS["primary"],
-            hover_color="#1D4ED8",
-            text_color=COLORS["text_light"],
+            hover_color=COLORS["primary_hover"],
+            text_color=COLORS["on_primary"],
             font=("Helvetica", 12, "bold"),
             command=self._toggle_filter_bar,
         ).pack(side="left")
@@ -188,7 +188,7 @@ class MembersPage(ctk.CTkFrame):
             corner_radius=8,
             fg_color="#F8FAFC",
             button_color=COLORS["primary"],
-            button_hover_color="#1D4ED8",
+            button_hover_color=COLORS["primary_hover"],
             dropdown_fg_color=COLORS["card_bg"],
             text_color=COLORS["text_dark"],
             font=("Helvetica", 12),
@@ -379,8 +379,8 @@ class MembersPage(ctk.CTkFrame):
             width=40,
             height=40,
             corner_radius=20,
-            fg_color="#EFF6FF",
-            text_color=COLORS["primary"],
+            fg_color=COLORS["accent_soft"],
+            text_color=COLORS["accent_text"],
             font=("Helvetica", 13, "bold"),
         )
         badge.grid(row=0, column=0, rowspan=3, sticky="nw", padx=(0, 12))
@@ -432,7 +432,7 @@ class MembersPage(ctk.CTkFrame):
             meta_box,
             text=f"Katıldığı Etkinlik: {member['attended_events']}",
             font=("Helvetica", 12, "bold"),
-            text_color=COLORS["primary"],
+            text_color=COLORS["accent_text"],
             anchor="w",
         ).grid(row=1, column=0, sticky="ew", pady=(4, 0))
 

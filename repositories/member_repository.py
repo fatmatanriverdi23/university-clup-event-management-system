@@ -1,5 +1,25 @@
 from config.db_config import get_connection
-from datetime import date
+from datetime import date, datetime, time
+
+AYLAR = [
+    "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+    "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
+]
+
+
+def format_date(value):
+    """DATE değerini '10 Aralık 2026' biçiminde döndürür."""
+    if not isinstance(value, date):
+        return "Belirtilmedi"
+    return f"{value.day} {AYLAR[value.month - 1]} {value.year}"
+
+
+def format_time(value):
+    """TIME değerini '14:30' biçiminde döndürür; saat girilmemişse '-'."""
+    if not isinstance(value, time):
+        return "-"
+    return value.strftime("%H:%M")
+
 class MemberRepository:
     """Şimdilik arayüz için örnek veri sağlar."""
 
@@ -41,6 +61,7 @@ class MemberRepository:
                     E.EtkinlikAd,
                     K.KulupAd,
                     E.EtkinlikTarihi,
+                    E.EtkinlikSaati,
                     E.MekanAd,
                     EK.KatilimDurumu
                 FROM dbo.ETKINLIK_KAYIT EK
@@ -49,7 +70,7 @@ class MemberRepository:
                 INNER JOIN dbo.KULUP K
                     ON E.KulupID = K.KulupID
                 WHERE EK.OgrenciNo = ?
-                ORDER BY E.EtkinlikTarihi
+                ORDER BY E.EtkinlikTarihi, E.EtkinlikSaati
             """, (member_id,))
 
             events = cursor.fetchall()
@@ -59,12 +80,13 @@ class MemberRepository:
                     "id": event.EtkinlikID,
                     "name": event.EtkinlikAd,
                     "club": event.KulupAd,
-                    "date": event.EtkinlikTarihi.strftime("%d %B %Y"),
-                    "time": event.EtkinlikTarihi.strftime("%H:%M"),
+                    "date": format_date(event.EtkinlikTarihi),
+                    "time": format_time(event.EtkinlikSaati),
                     "location": event.MekanAd or "Belirtilmedi",
                     "status": (
                         "Katılacağım"
-                        if event.EtkinlikTarihi >= date.today()
+                        if event.EtkinlikTarihi is not None
+                        and event.EtkinlikTarihi >= date.today()
                         else "Katıldım"
                         if event.KatilimDurumu == "Katıldı"
                         else "Katılmadım"
@@ -149,6 +171,12 @@ class MemberRepository:
             connection.close()
 
     def get_announcements(self, member_id):
+        # SQL Server UTC saatinde çalışabildiği için GETDATE() yerine
+        # uygulamanın çalıştığı bilgisayarın yerel tarih/saatini kullanıyoruz.
+        now = datetime.now()
+        today = now.date()
+        now_time = now.time().replace(second=0, microsecond=0)
+
         connection = get_connection()
 
         try:
@@ -160,12 +188,22 @@ class MemberRepository:
                     E.EtkinlikAd,
                     K.KulupAd,
                     E.EtkinlikTarihi,
+                    E.EtkinlikSaati,
                     E.MekanAd,
                     E.Aciklama
                 FROM dbo.ETKINLIK E
                 INNER JOIN dbo.KULUP K
                     ON E.KulupID = K.KulupID
-                WHERE E.EtkinlikTarihi >= GETDATE()
+                WHERE (
+                        E.EtkinlikTarihi > ?
+                        OR (
+                            E.EtkinlikTarihi = ?
+                            AND (
+                                E.EtkinlikSaati IS NULL
+                                OR E.EtkinlikSaati >= ?
+                            )
+                        )
+                    )
                     AND E.EtkinlikDurumu = N'Aktif'
                     AND NOT EXISTS (
                         SELECT 1
@@ -173,8 +211,8 @@ class MemberRepository:
                         WHERE EK.EtkinlikID = E.EtkinlikID
                             AND EK.OgrenciNo = ?
                     )
-                ORDER BY E.EtkinlikTarihi ASC
-            """, (member_id,))
+                ORDER BY E.EtkinlikTarihi ASC, E.EtkinlikSaati ASC
+            """, (today, today, now_time, member_id))
 
             events = cursor.fetchall()
 
@@ -183,14 +221,14 @@ class MemberRepository:
                     "id": event.EtkinlikID,
                     "title": event.EtkinlikAd,
                     "club": event.KulupAd,
-                    "date": event.EtkinlikTarihi.strftime("%d %B %Y"),
+                    "date": format_date(event.EtkinlikTarihi),
                     "description": event.Aciklama or "",
                     "event": {
                         "id": event.EtkinlikID,
                         "name": event.EtkinlikAd,
                         "club": event.KulupAd,
-                        "date": event.EtkinlikTarihi.strftime("%d %B %Y"),
-                        "time": event.EtkinlikTarihi.strftime("%H:%M"),
+                        "date": format_date(event.EtkinlikTarihi),
+                        "time": format_time(event.EtkinlikSaati),
                         "location": event.MekanAd or "Belirtilmedi",
                         "status": "Kaydolmadı"
                     }
@@ -223,16 +261,16 @@ class MemberRepository:
                     UPDATE dbo.UYELIK
                     SET Rol = N'Üye',
                         UyelikDurumu = N'Aktif',
-                        UyelikTarihi = GETDATE()
+                        UyelikTarihi = ?
                     WHERE OgrenciNo = ? AND KulupID = ?
-                """, (member_id, club_id))
+                """, (date.today(), member_id, club_id))
 
             else:
                 cursor.execute("""
                     INSERT INTO dbo.UYELIK
                         (OgrenciNo, KulupID, Rol, UyelikDurumu, UyelikTarihi)
-                    VALUES (?, ?, N'Üye', N'Aktif', GETDATE())
-                """, (member_id, club_id))
+                    VALUES (?, ?, N'Üye', N'Aktif', ?)
+                """, (member_id, club_id, date.today()))
 
             connection.commit()
             return True
@@ -253,8 +291,8 @@ class MemberRepository:
             cursor.execute("""
                 INSERT INTO dbo.ETKINLIK_KAYIT
                     (OgrenciNo, EtkinlikID, KayitTarihi, KatilimDurumu)
-                VALUES (?, ?, GETDATE(), NULL)
-            """, (member_id, event_id))
+                VALUES (?, ?, ?, NULL)
+            """, (member_id, event_id, date.today()))
 
             connection.commit()
             return True

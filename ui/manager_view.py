@@ -192,9 +192,9 @@ class ManagerView(ctk.CTkFrame):
                 text="Üyeliğim",
                 height=36,
                 corner_radius=8,
-                fg_color="#1E3A8A",
-                hover_color="#1D4ED8",
-                text_color=COLORS["text_light"],
+                fg_color=COLORS["primary"],
+                hover_color=COLORS["primary_hover"],
+                text_color=COLORS["on_primary"],
                 font=FONTS["small"],
                 command=lambda: self.on_switch_to_member(self.member_id),
             ).grid(row=0, column=0, sticky="ew", pady=(0, 8))
@@ -266,6 +266,11 @@ class ManagerView(ctk.CTkFrame):
         self.page_area.grid(row=0, column=0, sticky="nsew", padx=28, pady=24)
         self.page_area.grid_columnconfigure(0, weight=1)
 
+    def refresh_events_cache(self):
+        """Etkinlik listesini veritabanından yeniden yükler."""
+        self.events_cache = self.repo.get_club_events(self.club_id)
+        return self.events_cache
+
     def _clear_page(self):
         for widget in self.page_area.winfo_children():
             widget.destroy()
@@ -300,5 +305,6 @@ class ManagerView(ctk.CTkFrame):
                 mode=mode_map[page_key],
                 events_data=self.events_cache,
                 on_navigate=self.show_page,
+                on_events_changed=self.refresh_events_cache,
             )
             page.grid(row=0, column=0, sticky="ew")

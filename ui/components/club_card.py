@@ -73,7 +73,7 @@ class ClubCard(ctk.CTkFrame):
                 self.details_frame,
                 text=f'Pozisyon: {club["role"]}',
                 font=FONTS["label"],
-                text_color=COLORS["primary"],
+                text_color=COLORS["accent_text"],
                 anchor="w"
             ).grid(
                 row=0,
@@ -124,6 +124,7 @@ class ClubCard(ctk.CTkFrame):
                 height=34,
                 fg_color=COLORS["primary"],
                 hover_color=COLORS["primary_hover"],
+                text_color=COLORS["on_primary"],
                 command=lambda: self.on_join(self.club)
             ).grid(
                 row=3,

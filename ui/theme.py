@@ -6,8 +6,11 @@ COLORS = {
     "main_bg": "#F8FAFC",          # Sağ açık zemin
     "card_bg": "#FFFFFF",          # Beyaz giriş kartı
     "card_border": "#E2E8F0",
-    "primary": "#254EDB",          # Ana buton rengi
-    "primary_hover": "#1E40AF",
+    "primary": "#4682B4",          # Ana buton rengi (çelik mavisi)
+    "primary_hover": "#36648B",    # Üzerine gelince biraz daha koyu
+    "on_primary": "#FFFFFF",       # Mavi buton üstündeki yazı (beyaz)
+    "accent_text": "#36648B",      # Beyaz zeminde vurgulu yazı (koyu çelik mavisi)
+    "accent_soft": "#E6EFF7",      # Açık çelik mavisi rozet zemini
     "text_dark": "#0F172A",        # Koyu başlık/metin rengi
     "text_muted": "#64748B",       # Alt başlık ve etiket rengi
     "text_light": "#FFFFFF",
@@ -28,3 +31,13 @@ FONTS = {
     "small": ("Helvetica", 11, "normal"),
     "error": ("Helvetica", 11, "normal"),
 }
+
+def apply_ctk_theme():
+    """Renk verilmemiş customtkinter butonlarını da proje rengine çeker.
+    Herhangi bir widget oluşturulmadan önce çağrılmalıdır."""
+    import customtkinter as ctk
+
+    button = ctk.ThemeManager.theme["CTkButton"]
+    button["fg_color"] = [COLORS["primary"], COLORS["primary"]]
+    button["hover_color"] = [COLORS["primary_hover"], COLORS["primary_hover"]]
+    button["text_color"] = [COLORS["on_primary"], COLORS["on_primary"]]

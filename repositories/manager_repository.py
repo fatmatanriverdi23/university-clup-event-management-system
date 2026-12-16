@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 import random
 from config.db_config import get_connection
 
@@ -635,6 +635,7 @@ class ManagerRepository:
                     E.MekanAd,
                     E.Aciklama,
                     E.EtkinlikTarihi,
+                    E.EtkinlikSaati,
                     E.Tur,
                     E.Kontenjan,
                     E.EtkinlikDurumu
@@ -642,7 +643,7 @@ class ManagerRepository:
                 INNER JOIN KULUP K
                     ON E.KulupID = K.KulupID
                 WHERE E.KulupID = ?
-                ORDER BY E.EtkinlikTarihi DESC, E.EtkinlikID DESC
+                ORDER BY E.EtkinlikTarihi DESC, E.EtkinlikSaati DESC, E.EtkinlikID DESC
             """, (club_id,))
 
             event_rows = cursor.fetchall()
@@ -665,9 +666,9 @@ class ManagerRepository:
                             continue
 
                 durum = (ev.EtkinlikDurumu or "").strip().lower()
-                if durum in ("geçmiş", "gecmis", "tamamlandı", "tamamlandi", "pasif"):
-                    category = "Geçmiş"
-                elif ev_date_obj is not None and ev_date_obj < today:
+                if ev_date_obj is not None:
+                    category = "Geçmiş" if ev_date_obj < today else "Yaklaşan"
+                elif durum in ("geçmiş", "gecmis", "tamamlandı", "tamamlandi", "pasif"):
                     category = "Geçmiş"
                 else:
                     category = "Yaklaşan"
@@ -678,8 +679,8 @@ class ManagerRepository:
                     else (str(raw_date)[:10] if raw_date else "-")
                 )
                 time_str = (
-                    raw_date.strftime("%H:%M")
-                    if isinstance(raw_date, datetime)
+                    ev.EtkinlikSaati.strftime("%H:%M")
+                    if isinstance(ev.EtkinlikSaati, time)
                     else "-"
                 )
 
@@ -722,6 +723,66 @@ class ManagerRepository:
                 })
 
             return events
+        finally:
+            connection.close()
+
+    def create_event(self, club_id, name, event_date, location,
+                     event_time=None, event_type=None, capacity=None,
+                     description=None):
+        name = (name or "").strip()
+        location = (location or "").strip()
+        event_type = (event_type or "").strip() or None
+        description = (description or "").strip() or None
+
+        if not name:
+            raise ValueError("Etkinlik adı boş olamaz.")
+        if len(name) > 50:
+            raise ValueError("Etkinlik adı en fazla 50 karakter olabilir.")
+        if not location:
+            raise ValueError("Etkinlik yeri boş olamaz.")
+        if len(location) > 50:
+            raise ValueError("Etkinlik yeri en fazla 50 karakter olabilir.")
+        if event_type and len(event_type) > 50:
+            raise ValueError("Etkinlik türü en fazla 50 karakter olabilir.")
+        if description and len(description) > 200:
+            raise ValueError("Açıklama en fazla 200 karakter olabilir.")
+        if not isinstance(event_date, date):
+            raise ValueError("Geçerli bir etkinlik tarihi girin.")
+        if event_time is not None and not isinstance(event_time, time):
+            raise ValueError("Geçerli bir etkinlik saati girin.")
+        if capacity is not None and capacity <= 0:
+            raise ValueError("Kontenjan pozitif bir sayı olmalıdır.")
+
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                INSERT INTO ETKINLIK
+                    (KulupID, EtkinlikAd, MekanAd, Aciklama,
+                     EtkinlikTarihi, EtkinlikSaati, Tur, Kontenjan,
+                     EtkinlikDurumu)
+                OUTPUT INSERTED.EtkinlikID
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, N'Aktif')
+            """, (
+                club_id,
+                name,
+                location,
+                description,
+                event_date,
+                event_time,
+                event_type,
+                capacity,
+            ))
+
+            event_id = cursor.fetchone()[0]
+            connection.commit()
+            return event_id
+
+        except Exception:
+            connection.rollback()
+            raise
+
         finally:
             connection.close()
 
@@ -790,8 +851,8 @@ class ManagerRepository:
                 else:
                     cursor.execute("""
                         INSERT INTO ETKINLIK_KAYIT (OgrenciNo, EtkinlikID, KayitTarihi, KatilimDurumu)
-                        VALUES (?, ?, CAST(GETDATE() AS DATE), ?)
-                    """, (ogrenci_no, event_id, durum_text))
+                        VALUES (?, ?, ?, ?)
+                    """, (ogrenci_no, event_id, date.today(), durum_text))
 
             connection.commit()
             return True

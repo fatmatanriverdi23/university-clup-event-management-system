@@ -2,11 +2,12 @@ import customtkinter as ctk
 
 from ui.login_view import LoginView
 from ui.page_manager import PageManager
-from ui.theme import COLORS
+from ui.theme import COLORS, apply_ctk_theme
 
 
 class App(ctk.CTk):
     def __init__(self):
+        apply_ctk_theme()
         super().__init__()
 
         self.title("Marmara Üniversitesi — Kulüp Yönetim Sistemi")
@@ -17,6 +18,7 @@ class App(ctk.CTk):
         self.configure(fg_color=COLORS["main_bg"])
 
         self.DEFAULT_PAGE = "login"
+        self.manager_session = None
 
         self.page_manager = PageManager(self)
 
@@ -46,25 +48,35 @@ class App(ctk.CTk):
     def _on_login(self, student):
         self.login_view.destroy()
 
+        # Yönetici ise kulüp ekranına geri dönebilmek için bilgilerini sakla
         if student.ManagerRole in ("Başkan", "Sekreter"):
-            self.page_manager.show_page(
-                "manager",
-                club_id=student.KulupID,
-                member_id=student.OgrenciNo,
-                manager_name=student.AdSoyad,
-                manager_role=student.ManagerRole,
-                on_switch_to_member=self._switch_to_member,
-                on_logout=self.show_login
-            )
-
+            self.manager_session = {
+                "club_id": student.KulupID,
+                "member_id": student.OgrenciNo,
+                "manager_name": student.AdSoyad,
+                "manager_role": student.ManagerRole,
+            }
+            self._switch_to_manager()
         else:
+            self.manager_session = None
             self._switch_to_member(student.OgrenciNo)
+
+    def _switch_to_manager(self):
+        self.page_manager.show_page(
+            "manager",
+            **self.manager_session,
+            on_switch_to_member=self._switch_to_member,
+            on_logout=self.show_login
+        )
 
     def _switch_to_member(self, member_id):
         self.page_manager.show_page(
             "member",
             member_id=member_id,
-            on_logout=self.show_login
+            on_logout=self.show_login,
+            on_switch_to_manager=(
+                self._switch_to_manager if self.manager_session else None
+            )
         )
 
 

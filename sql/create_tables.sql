@@ -99,6 +99,7 @@ CREATE TABLE dbo.ETKINLIK(
 	MekanAd NVARCHAR(50) NOT NULL,
 	Aciklama NVARCHAR(200) NULL,
 	EtkinlikTarihi DATE NULL,
+	EtkinlikSaati TIME(0) NULL,
 	Tur NVARCHAR(50) NULL,
 	Kontenjan INT NULL,
 	EtkinlikDurumu NVARCHAR(10),

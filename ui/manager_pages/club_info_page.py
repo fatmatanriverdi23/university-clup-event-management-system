@@ -89,8 +89,8 @@ class ClubInfoPage(ctk.CTkFrame):
             height=36,
             corner_radius=8,
             fg_color=COLORS["primary"],
-            hover_color="#1D4ED8",
-            text_color=COLORS["text_light"],
+            hover_color=COLORS["primary_hover"],
+            text_color=COLORS["on_primary"],
             font=("Helvetica", 11, "bold"),
             command=self._open_edit_popup,
         ).grid(row=0, column=1, sticky="e")

@@ -11,7 +11,14 @@ from services.member_service import MemberService
 
 
 class MemberView(ctk.CTkFrame):
-    def __init__(self, master, member_id=1, on_logout=None, **kwargs):
+    def __init__(
+        self,
+        master,
+        member_id=1,
+        on_logout=None,
+        on_switch_to_manager=None,
+        **kwargs
+    ):
         super().__init__(
             master,
             fg_color=COLORS["main_bg"],
@@ -21,6 +28,7 @@ class MemberView(ctk.CTkFrame):
 
         self.member_id = member_id
         self.on_logout = on_logout
+        self.on_switch_to_manager = on_switch_to_manager
         self.service = MemberService()
 
         self.data = self.service.get_dashboard_data(member_id)
@@ -33,6 +41,7 @@ class MemberView(ctk.CTkFrame):
             self,
             on_navigate=self.show_page,
             on_logout=self._logout,
+            on_switch_to_manager=self.on_switch_to_manager,
             member_name=self.member["name"],
             member_role="Üye"
         )
@@ -349,7 +358,7 @@ class MemberView(ctk.CTkFrame):
                 card,
                 text=str(value),
                 font=("Helvetica", 27, "bold"),
-                text_color=COLORS["primary"]
+                text_color=COLORS["accent_text"]
             ).pack(pady=(16, 3))
 
             ctk.CTkLabel(
@@ -440,7 +449,9 @@ class MemberView(ctk.CTkFrame):
         dialog.grab_set()
 
         message = (
-            f'{event["date"]} saat {event["time"]} tarihinde gerçekleşecek\n'
+            f'{event["date"]}'
+            f'{"" if event.get("time", "-") == "-" else " saat " + event["time"]}'
+            ' tarihinde gerçekleşecek\n'
             f'"{event["name"]}" etkinliğine kaydolmak istiyor musunuz?'
         )
 
@@ -467,10 +478,14 @@ class MemberView(ctk.CTkFrame):
             text="Evet, Kaydol",
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
-            command=lambda: self._register_event(dialog, event)
+            text_color=COLORS["on_primary"],
+            command=lambda: self._register_event(event, dialog)
         ).pack(side="left", padx=8)
 
-    def _register_event(self, event):
+    def _register_event(self, event, dialog=None):
+        if dialog is not None:
+            dialog.destroy()
+
         try:
             self.service.register_event(
                 self.member_id,
@@ -520,6 +535,7 @@ class MemberView(ctk.CTkFrame):
             text="Evet, Katıl",
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
+            text_color=COLORS["on_primary"],
             command=lambda: self._join_club(dialog, club)
         ).pack(side="left", padx=8)
 

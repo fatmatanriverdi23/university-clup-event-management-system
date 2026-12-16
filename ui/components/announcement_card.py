@@ -35,7 +35,7 @@ class AnnouncementCard(ctk.CTkFrame):
                 f'{announcement.get("date", "")}'
             ),
             font=FONTS["small"],
-            text_color=COLORS["primary"],
+            text_color=COLORS["accent_text"],
             anchor="w"
         ).grid(row=1, column=0, sticky="ew", padx=18, pady=3)
 
@@ -61,6 +61,7 @@ class AnnouncementCard(ctk.CTkFrame):
                 height=34,
                 fg_color=COLORS["success"] if registered else COLORS["primary"],
                 hover_color=COLORS["success"] if registered else COLORS["primary_hover"],
+                text_color=COLORS["text_light"] if registered else COLORS["on_primary"],
                 state="disabled" if registered else "normal",
                 command=lambda: self._show_confirmation(event)
             )
@@ -123,6 +124,7 @@ class AnnouncementCard(ctk.CTkFrame):
             width=130,
             fg_color=COLORS["primary"],
             hover_color=COLORS["primary_hover"],
+            text_color=COLORS["on_primary"],
             command=lambda: self._confirm_registration(dialog, event)
         ).pack(side="left", padx=8)
 

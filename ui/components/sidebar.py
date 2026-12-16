@@ -12,6 +12,7 @@ class Sidebar(ctk.CTkFrame):
         on_logout,
         member_name="Öğrenci",
         member_role="Üye",
+        on_switch_to_manager=None,
         **kwargs
     ):
         super().__init__(
@@ -24,6 +25,7 @@ class Sidebar(ctk.CTkFrame):
 
         self.on_navigate = on_navigate
         self.on_logout = on_logout
+        self.on_switch_to_manager = on_switch_to_manager
         self.member_name = member_name
         self.member_role = member_role
 
@@ -133,6 +135,39 @@ class Sidebar(ctk.CTkFrame):
             pady=(0, 12)
         )
 
+        # Alt kısım: menüden ÖNCE yerleştirilir. pack() alanı ekleme sırasına
+        # göre dağıttığı için böylece pencere küçülse de Kulübüm / Çıkış Yap
+        # butonları görünür kalır; sığmayan kısım menünün altı olur.
+        self._button(
+            self,
+            "↪   Çıkış Yap",
+            self.on_logout
+        ).pack(
+            side="bottom",
+            fill="x",
+            padx=12,
+            pady=(0, 22)
+        )
+
+        # Yöneticiler için kulüp yönetim ekranına dönüş (Üyeliğim butonunun karşılığı)
+        if self.on_switch_to_manager:
+            ctk.CTkButton(
+                self,
+                text="Kulübüm",
+                height=36,
+                corner_radius=8,
+                fg_color=COLORS["primary"],
+                hover_color=COLORS["primary_hover"],
+                text_color=COLORS["on_primary"],
+                font=FONTS["small"],
+                command=self.on_switch_to_manager,
+            ).pack(
+                side="bottom",
+                fill="x",
+                padx=14,
+                pady=(8, 8)
+            )
+
         # Menü
         menu = ctk.CTkFrame(
             self,
@@ -198,21 +233,3 @@ class Sidebar(ctk.CTkFrame):
             "📢   Duyurular",
             lambda: self.on_navigate("announcements")
         ).pack(fill="x", pady=3)
-
-        # Alt kısım
-        spacer = ctk.CTkFrame(
-            self,
-            fg_color="transparent"
-        )
-        spacer.pack(fill="both", expand=True)
-
-        self._button(
-            self,
-            "↪   Çıkış Yap",
-            self.on_logout
-        ).pack(
-            side="bottom",
-            fill="x",
-            padx=12,
-            pady=22
-        )
