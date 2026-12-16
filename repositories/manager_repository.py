@@ -60,6 +60,7 @@ class ManagerRepository:
                         SELECT COUNT(*)
                         FROM ETKINLIK E
                         WHERE E.KulupID = K.KulupID
+                        AND E.EtkinlikDurumu = N'Aktif'
                     ) AS EtkinlikSayisi
                 FROM KULUP K
                 LEFT JOIN OGRENCI Baskan
@@ -162,7 +163,7 @@ class ManagerRepository:
 
             if len(board_members) not in (2, 3, 4):
                 raise ValueError(
-                    "Yönetim kurulu için 2 veya 4 öğrenci seçmelisiniz."
+                    "Yönetim kurulu için en az iki öğrenci seçmelisiniz (en fazla dört)."
                 )
 
             president_name = updated_data["president"]
@@ -182,31 +183,61 @@ class ManagerRepository:
             if department is None:
                 raise ValueError("Seçilen bölüm bulunamadı.")
 
+            advisor_name = (updated_data["advisor_name"] or "").strip()
+            if not advisor_name:
+                raise ValueError("Lütfen bir danışman seçin.")
+
+            # Danışmanı adına göre bul. Bölümü değiştirildiyse yeni kayıt açmak
+            # yerine mevcut danışmanın bölümünü güncelle.
             cursor.execute("""
-                SELECT DanismanID
+                SELECT DanismanID, DanismanBolum
                 FROM DANISMAN
                 WHERE DanismanAd = ?
-                  AND DanismanBolum = ?
-            """, (
-                updated_data["advisor_name"],
-                department.BolumID,
-            ))
+            """, (advisor_name,))
+            advisors = cursor.fetchall()
 
-            advisor = cursor.fetchone()
+            same_department = [
+                a for a in advisors if a.DanismanBolum == department.BolumID
+            ]
 
-            if advisor is None:
+            if same_department:
+                advisor_id = same_department[0].DanismanID
+            elif len(advisors) == 1:
+                advisor_id = advisors[0].DanismanID
+            elif len(advisors) > 1:
+                raise ValueError(
+                    "Bu isimde birden fazla danışman var. Lütfen danışmanın "
+                    "kayıtlı olduğu bölümü seçin."
+                )
+            else:
                 cursor.execute("""
                     INSERT INTO DANISMAN (DanismanAd, DanismanBolum)
                     OUTPUT INSERTED.DanismanID
                     VALUES (?, ?)
-                """, (
-                    updated_data["advisor_name"],
-                    department.BolumID,
-                ))
-
+                """, (advisor_name, department.BolumID))
                 advisor_id = cursor.fetchone().DanismanID
-            else:
-                advisor_id = advisor.DanismanID
+
+            # Bir danışman yalnızca bir kulübe danışmanlık yapabilir (UQ_KULUPDANISMAN)
+            cursor.execute("""
+                SELECT KulupAd
+                FROM KULUP
+                WHERE DanismanID = ?
+                  AND KulupID <> ?
+            """, (advisor_id, club_id))
+            other_club = cursor.fetchone()
+
+            if other_club is not None:
+                raise ValueError(
+                    f"{advisor_name} zaten {other_club.KulupAd} danışmanı. "
+                    "Bir danışman yalnızca bir kulübe danışmanlık yapabilir."
+                )
+
+            cursor.execute("""
+                UPDATE DANISMAN
+                SET DanismanBolum = ?
+                WHERE DanismanID = ?
+                  AND DanismanBolum <> ?
+            """, (department.BolumID, advisor_id, department.BolumID))
 
             cursor.execute("""
                 SELECT OgrenciNo
@@ -250,6 +281,21 @@ class ManagerRepository:
                 raise ValueError(
                     "Başkan ve sekreter kulübün aktif üyeleri olmalıdır."
                 )
+
+            # TR_KULUP_YONETICI_KONTROL trigger'ının kuralı: bir öğrenci birden fazla
+            # kulübün başkanı/sekreteri olamaz. Veritabanı hatası yerine burada uyar.
+            for student_no in (president_no, secretary_no):
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM KULUP
+                    WHERE KulupID <> ?
+                      AND (BaskanNo = ? OR SekreterNo = ?)
+                """, (club_id, student_no, student_no))
+
+                if cursor.fetchone()[0] > 0:
+                    raise ValueError(
+                        "Bir öğrenci birden fazla kulübün yönetiminde yer alamaz."
+                    )
 
             board_numbers = []
 
@@ -1064,6 +1110,18 @@ class ManagerRepository:
 
         try:
             cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT EtkinlikDurumu
+                FROM ETKINLIK
+                WHERE EtkinlikID = ?
+            """, (event_id,))
+            event = cursor.fetchone()
+
+            if event is None:
+                raise ValueError("Etkinlik bulunamadı.")
+            if normalize_event_status(event.EtkinlikDurumu) == EVENT_CANCELLED:
+                raise ValueError("İptal edilen etkinlik için yoklama girilemez.")
             for person in participants:
                 ogrenci_no = str(person["ogrenci_no"]).strip()
                 durum_text = "Katıldı" if person.get("attended") else "Katılmadı"

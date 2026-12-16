@@ -8,6 +8,7 @@ from ui.components.event_card import EventCard
 from ui.components.club_card import ClubCard
 from ui.components.announcement_card import AnnouncementCard
 from services.member_service import MemberService
+from ui.components.dialogs import ConfirmDialog, show_error
 
 
 class MemberView(ctk.CTkFrame):
@@ -441,51 +442,21 @@ class MemberView(ctk.CTkFrame):
         if event["status"] in ("Katılacağım", "Katıldım"):
             return
 
-        dialog = ctk.CTkToplevel(self)
-        dialog.title("Etkinlik Kaydı")
-        dialog.geometry("430x240")
-        dialog.resizable(False, False)
-        dialog.transient(self.winfo_toplevel())
-        dialog.grab_set()
-
+        time_text = "" if event.get("time", "-") == "-" else f' saat {event["time"]}'
         message = (
-            f'{event["date"]}'
-            f'{"" if event.get("time", "-") == "-" else " saat " + event["time"]}'
-            ' tarihinde gerçekleşecek\n'
+            f'{event["date"]}{time_text} tarihinde gerçekleşecek '
             f'"{event["name"]}" etkinliğine kaydolmak istiyor musunuz?'
         )
 
-        ctk.CTkLabel(
-            dialog,
-            text=message,
-            font=FONTS["input"],
-            text_color=COLORS["text_dark"],
-            wraplength=380,
-            justify="center"
-        ).pack(padx=20, pady=(35, 25))
+        ConfirmDialog(
+            self.winfo_toplevel(),
+            "Etkinlik Kaydı",
+            message,
+            on_confirm=lambda: self._register_event(event),
+            confirm_text="Evet, Kaydol",
+        )
 
-        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
-        buttons.pack(pady=10)
-
-        ctk.CTkButton(
-            buttons,
-            text="Vazgeç",
-            command=dialog.destroy
-        ).pack(side="left", padx=8)
-
-        ctk.CTkButton(
-            buttons,
-            text="Evet, Kaydol",
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["on_primary"],
-            command=lambda: self._register_event(event, dialog)
-        ).pack(side="left", padx=8)
-
-    def _register_event(self, event, dialog=None):
-        if dialog is not None:
-            dialog.destroy()
-
+    def _register_event(self, event):
         try:
             self.service.register_event(
                 self.member_id,
@@ -498,50 +469,18 @@ class MemberView(ctk.CTkFrame):
         except Exception as error:
             print("Etkinlik kayıt hatası:", error)
 
-            from tkinter import messagebox
-            messagebox.showerror(
-                "Kayıt Hatası",
-                str(error)
-            )
+            show_error(self, "Kayıt Yapılamadı", error)
 
     def _confirm_club_membership(self, club):
-        dialog = ctk.CTkToplevel(self)
-        dialog.title("Kulüp Katılımı")
-        dialog.geometry("420x220")
-        dialog.resizable(False, False)
-        dialog.transient(self.winfo_toplevel())
-        dialog.grab_set()
+        ConfirmDialog(
+            self.winfo_toplevel(),
+            "Kulüp Katılımı",
+            f'"{club["name"]}" kulübüne katılmak istiyor musunuz?',
+            on_confirm=lambda: self._join_club(club),
+            confirm_text="Evet, Katıl",
+        )
 
-        ctk.CTkLabel(
-            dialog,
-            text=f'"{club["name"]}" kulübüne katılmak istiyor musunuz?',
-            font=FONTS["input"],
-            text_color=COLORS["text_dark"],
-            wraplength=360,
-            justify="center"
-        ).pack(padx=20, pady=(35, 25))
-
-        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
-        buttons.pack(pady=10)
-
-        ctk.CTkButton(
-            buttons,
-            text="Vazgeç",
-            command=dialog.destroy
-        ).pack(side="left", padx=8)
-
-        ctk.CTkButton(
-            buttons,
-            text="Evet, Katıl",
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["on_primary"],
-            command=lambda: self._join_club(dialog, club)
-        ).pack(side="left", padx=8)
-
-    def _join_club(self, dialog, club):
-        dialog.destroy()
-
+    def _join_club(self, club):
         try:
             self.service.join_club(
                 self.member_id,
@@ -553,11 +492,7 @@ class MemberView(ctk.CTkFrame):
 
         except Exception as error:
             print("Kulüp katılım hatası:", error)
-            from tkinter import messagebox
-            messagebox.showerror(
-                "Katılım Hatası",
-                str(error)
-            )
+            show_error(self, "Kulübe Katılınamadı", error)
 
     def _show_announcements(self):
         self._page_heading(

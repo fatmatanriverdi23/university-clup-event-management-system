@@ -2,7 +2,7 @@ from datetime import date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from ui.components.event_form import EventForm
-from ui.manager_pages.attendance_popup import ConfirmDialog
+from ui.components.dialogs import ConfirmDialog, friendly_error
 from repositories.manager_repository import ManagerRepository
 
 
@@ -82,7 +82,7 @@ class EventCreatePage(ctk.CTkFrame):
             self.form.show_error(str(exc))
             return
         except Exception as exc:
-            self.form.show_error(f"Etkinlik kaydedilemedi: {exc}")
+            self.form.show_error(f"Etkinlik kaydedilemedi: {friendly_error(exc)}")
             return
 
         self.form.show_success("Etkinlik başarıyla oluşturuldu.")

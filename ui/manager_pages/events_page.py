@@ -6,6 +6,7 @@ from ui.manager_pages.event_create_page import EventCreatePage
 from ui.manager_pages.attendance_popup import AttendancePopup
 from ui.manager_pages.event_edit_popup import EventEditPopup
 from repositories.manager_repository import ManagerRepository
+from ui.components.dialogs import friendly_error
 
 
 class EventsPage(ctk.CTkFrame):
@@ -43,7 +44,7 @@ class EventsPage(ctk.CTkFrame):
                 return self.on_events_changed()
             return self.repo.get_club_events(self.club_id)
         except Exception as exc:
-            self.load_error = f"Etkinlik verileri yüklenemedi: {exc}"
+            self.load_error = f"Etkinlik verileri yüklenemedi: {friendly_error(exc)}"
             return []
 
     def _clear(self):

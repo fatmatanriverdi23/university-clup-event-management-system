@@ -1,8 +1,7 @@
-from datetime import date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from repositories.manager_repository import ManagerRepository
-from tkinter import messagebox
+from ui.components.dialogs import show_error
 
 
 
@@ -11,42 +10,6 @@ SORT_OPTIONS = {
     "En Çok Etkinliğe Katılan": "attended_events",
     "Bölüme Göre": "department",
 }
-
-
-def fetch_members(
-    club_id: int = 1,
-    search_query: str = "",
-    only_active: bool = False,
-    sort_by: str = "joined_date",
-    members_source: list[dict] | None = None,
-) -> list[dict]:
-    """
-    İleride DB filtre/sıralama sorgularıyla değiştirilecek veri katmanı.
-    Şimdilik örnek listede arama, aktiflik ve sıralama uygular.
-    """
-    rows = list(members_source if members_source is not None else SAMPLE_MEMBERS)
-
-    if only_active:
-        rows = [m for m in rows if m.get("status") == "Aktif"]
-
-    q = (search_query or "").strip().lower()
-    if q:
-        rows = [
-            m
-            for m in rows
-            if q in str(m.get("full_name", "")).lower()
-            or q in str(m.get("student_no", "")).lower()
-            or q in str(m.get("department", "")).lower()
-        ]
-
-    if sort_by == "attended_events":
-        rows.sort(key=lambda m: m.get("attended_events", 0), reverse=True)
-    elif sort_by == "department":
-        rows.sort(key=lambda m: (m.get("department", "").lower(), m.get("full_name", "").lower()))
-    else:  # joined_date (varsayılan: en yeni katılandan eskiye)
-        rows.sort(key=lambda m: m.get("joined_date", ""), reverse=True)
-
-    return rows
 
 
 class MembersPage(ctk.CTkFrame):
@@ -257,7 +220,7 @@ class MembersPage(ctk.CTkFrame):
             self.refresh_members()
 
         except Exception as e:
-            messagebox.showerror("Üyelik Güncelleme Hatası", str(e))
+            show_error(self, "Üyelik Güncellenemedi", e)
 
     def refresh_members(self):
         for widget in self.cards_container.winfo_children():

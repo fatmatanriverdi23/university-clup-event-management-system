@@ -1,5 +1,6 @@
 import customtkinter as ctk
 from ui.theme import COLORS
+from ui.components.dialogs import show_message
 
 
 DEFAULT_DEPARTMENTS = [
@@ -486,33 +487,18 @@ class ClubEditPopup(ctk.CTkToplevel):
 
         # Yönetim kurulu 2, 3 veya 4 kişiden oluşmalı
         if len(selected_board) not in (2, 3, 4):
-            from tkinter import messagebox
-            messagebox.showwarning(
-                "Eksik Seçim",
-                "Yönetim kurulu için 2, 3 veya 4 kişi seçmelisiniz.",
-                parent=self
-            )
+            show_message(self, "Eksik Seçim", "Yönetim kurulu için en az iki öğrenci seçmelisiniz (en fazla dört).")
             return
 
         president = self.president_var.get().strip()
         secretary = self.secretary_var.get().strip()
 
         if not president or not secretary:
-            from tkinter import messagebox
-            messagebox.showwarning(
-                "Eksik Bilgi",
-                "Başkan ve sekreter seçmelisiniz.",
-                parent=self
-            )
+            show_message(self, "Eksik Bilgi", "Başkan ve sekreter seçmelisiniz.")
             return
 
         if president == secretary:
-            from tkinter import messagebox
-            messagebox.showwarning(
-                "Hatalı Seçim",
-                "Başkan ve sekreter aynı kişi olamaz.",
-                parent=self
-            )
+            show_message(self, "Hatalı Seçim", "Başkan ve sekreter aynı kişi olamaz.")
             return
 
         updated = dict(self.club_data)

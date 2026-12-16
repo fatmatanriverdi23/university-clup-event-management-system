@@ -1,6 +1,7 @@
 
 import customtkinter as ctk
 
+from ui.components.dialogs import ConfirmDialog
 from ui.theme import COLORS, FONTS
 
 
@@ -78,58 +79,16 @@ class AnnouncementCard(ctk.CTkFrame):
         if event.get("status") in ("Katılacağım", "Katıldım"):
             return
 
-        dialog = ctk.CTkToplevel(self)
-        dialog.title("Etkinlik Kaydı")
-        dialog.geometry("420x260")
-        dialog.resizable(False, False)
-        dialog.transient(self.winfo_toplevel())
-        dialog.grab_set()
-
-        ctk.CTkLabel(
-            dialog,
-            text="Etkinliğe kaydolmak istiyor musunuz?",
-            font=("Helvetica", 16, "bold"),
-            text_color=COLORS["text_dark"]
-        ).pack(pady=(24, 16))
-
-        details = (
-            f'Etkinlik: {event["name"]}\n'
-            f'Tarih: {event["date"]}\n'
-            f'Saat: {event["time"]}'
+        time_text = "" if event.get("time", "-") == "-" else f' saat {event["time"]}'
+        ConfirmDialog(
+            self.winfo_toplevel(),
+            "Etkinlik Kaydı",
+            f'{event["date"]}{time_text} tarihinde gerçekleşecek '
+            f'"{event["name"]}" etkinliğine kaydolmak istiyor musunuz?',
+            on_confirm=lambda: self._confirm_registration(event),
+            confirm_text="Evet, Kaydol",
         )
 
-        ctk.CTkLabel(
-            dialog,
-            text=details,
-            font=FONTS["input"],
-            text_color=COLORS["text_dark"],
-            justify="left"
-        ).pack(pady=8)
-
-        buttons = ctk.CTkFrame(dialog, fg_color="transparent")
-        buttons.pack(pady=20)
-
-        ctk.CTkButton(
-            buttons,
-            text="Vazgeç",
-            width=110,
-            fg_color="#94A3B8",
-            hover_color="#64748B",
-            command=dialog.destroy
-        ).pack(side="left", padx=8)
-
-        ctk.CTkButton(
-            buttons,
-            text="Evet, Kaydol",
-            width=130,
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["on_primary"],
-            command=lambda: self._confirm_registration(dialog, event)
-        ).pack(side="left", padx=8)
-
-    def _confirm_registration(self, dialog, event):
-        dialog.destroy()
-
+    def _confirm_registration(self, event):
         if self.on_register:
             self.on_register(event)

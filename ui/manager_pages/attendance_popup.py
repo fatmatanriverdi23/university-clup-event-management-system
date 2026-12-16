@@ -1,108 +1,9 @@
 # ui/manager_pages/attendance_popup.py
-from datetime import datetime, date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from repositories.manager_repository import ManagerRepository
-
-
-def _is_event_past(event: dict) -> bool:
-    if event.get("category") == "Geçmiş":
-        return True
-    raw_date = str(event.get("date") or "").strip()
-    for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
-        try:
-            parsed = datetime.strptime(raw_date, fmt).date()
-            return parsed < date.today()
-        except ValueError:
-            continue
-    return False
-
-
-class ConfirmDialog(ctk.CTkToplevel):
-    def __init__(
-        self,
-        master,
-        title: str,
-        message: str,
-        on_confirm,
-        confirm_text="Evet",
-        danger=False,
-        show_cancel=True,
-    ):
-        """
-        danger=True: onay butonu kırmızı olur (geri alınamaz işlemler için).
-        show_cancel=False: yalnızca tek butonlu bilgi/uyarı penceresi gösterir.
-        """
-        super().__init__(master)
-        self.title(title)
-        self.geometry("380x175")
-        self.resizable(False, False)
-        self.configure(fg_color=COLORS["card_bg"])
-        self.on_confirm = on_confirm
-
-        self.transient(master)
-        self.grab_set()
-        self.focus_force()
-
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_rowconfigure(0, weight=1)
-
-        container = ctk.CTkFrame(self, fg_color="transparent")
-        container.grid(row=0, column=0, sticky="nsew", padx=20, pady=18)
-        container.grid_columnconfigure(0, weight=1)
-
-        ctk.CTkLabel(
-            container,
-            text=title,
-            font=("Helvetica", 15, "bold"),
-            text_color=COLORS["text_dark"],
-            anchor="w",
-        ).grid(row=0, column=0, sticky="ew", pady=(0, 6))
-
-        ctk.CTkLabel(
-            container,
-            text=message,
-            font=FONTS["page_sub"],
-            text_color=COLORS["text_muted"],
-            anchor="w",
-            justify="left",
-            wraplength=335,
-        ).grid(row=1, column=0, sticky="ew", pady=(0, 16))
-
-        btn_row = ctk.CTkFrame(container, fg_color="transparent")
-        btn_row.grid(row=2, column=0, sticky="e")
-
-        if show_cancel:
-            ctk.CTkButton(
-                btn_row,
-                text="Vazgeç",
-                width=85,
-                height=34,
-                corner_radius=8,
-                fg_color="#E2E8F0",
-                hover_color="#CBD5E1",
-                text_color=COLORS["text_dark"],
-                font=FONTS["small"],
-                command=self.destroy,
-            ).pack(side="left", padx=(0, 8))
-
-        ctk.CTkButton(
-            btn_row,
-            text=confirm_text,
-            width=95,
-            height=34,
-            corner_radius=8,
-            fg_color=COLORS["danger"] if danger else COLORS["primary"],
-            hover_color=COLORS["danger_hover"] if danger else COLORS["primary_hover"],
-            text_color=COLORS["text_light"] if danger else COLORS["on_primary"],
-            font=FONTS["button"],
-            command=self._handle_confirm,
-        ).pack(side="left")
-
-    def _handle_confirm(self):
-        self.destroy()
-        if self.on_confirm:
-            self.on_confirm()
+from ui.components.manager_event_card import is_event_past
+from ui.components.dialogs import ConfirmDialog, friendly_error
 
 
 class AttendancePopup(ctk.CTkToplevel):
@@ -113,7 +14,11 @@ class AttendancePopup(ctk.CTkToplevel):
         self.event = event
         self.on_saved = on_saved
         self.repo = ManagerRepository()
-        self.read_only = not _is_event_past(event)
+        # Yaklaşan ya da iptal edilmiş etkinliklerde yoklama alınmaz, liste salt okunurdur
+        self.read_only = (
+            not is_event_past(event)
+            or event.get("status") == "İptal"
+        )
 
         self.title("Katılımcılar" if self.read_only else "Katılımcılar ve Yoklama")
         self.geometry("760x540" if self.read_only else "780x560")
@@ -448,7 +353,7 @@ class AttendancePopup(ctk.CTkToplevel):
             student = self.repo.find_student_for_attendance(query)
         except Exception as exc:
             self.status_label.configure(
-                text=f"Bağlantı hatası: {exc}",
+                text=f"Öğrenci aranamadı: {friendly_error(exc)}",
                 text_color=COLORS["error"],
             )
             return
@@ -504,7 +409,7 @@ class AttendancePopup(ctk.CTkToplevel):
             self.destroy()
         except Exception as exc:
             self.status_label.configure(
-                text=f"Bağlantı / kaydetme hatası: {exc}",
+                text=f"Yoklama kaydedilemedi: {friendly_error(exc)}",
                 text_color=COLORS["error"],
             )
 

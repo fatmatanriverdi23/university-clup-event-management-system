@@ -3,7 +3,7 @@ from datetime import date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from ui.components.event_form import EventForm
-from ui.manager_pages.attendance_popup import ConfirmDialog
+from ui.components.dialogs import ConfirmDialog, friendly_error
 from repositories.manager_repository import (
     ManagerRepository,
     EventHasRegistrationsError,
@@ -134,7 +134,7 @@ class EventEditPopup(ctk.CTkToplevel):
             self.form.show_error(str(exc))
             return
         except Exception as exc:
-            self.form.show_error(f"Etkinlik güncellenemedi: {exc}")
+            self.form.show_error(f"Etkinlik güncellenemedi: {friendly_error(exc)}")
             return
 
         if self.on_saved:
@@ -159,7 +159,7 @@ class EventEditPopup(ctk.CTkToplevel):
                 self.club_id, self.event["id"]
             )
         except Exception as exc:
-            self.form.show_error(f"Kayıtlar kontrol edilemedi: {exc}")
+            self.form.show_error(f"Kayıtlar kontrol edilemedi: {friendly_error(exc)}")
             return
 
         # Kayıt varsa silinmez, yalnızca durumu 'İptal' yapılır
@@ -193,7 +193,7 @@ class EventEditPopup(ctk.CTkToplevel):
             self.form.show_error(str(exc))
             return
         except Exception as exc:
-            self.form.show_error(f"Etkinlik iptal edilemedi: {exc}")
+            self.form.show_error(f"Etkinlik iptal edilemedi: {friendly_error(exc)}")
             return
 
         self._finish()
@@ -205,7 +205,7 @@ class EventEditPopup(ctk.CTkToplevel):
             self.form.show_error(str(exc))
             return
         except Exception as exc:
-            self.form.show_error(f"Etkinlik iptal edilemedi: {exc}")
+            self.form.show_error(f"Etkinlik iptal edilemedi: {friendly_error(exc)}")
             return
 
         self._finish()

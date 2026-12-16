@@ -4,7 +4,8 @@ import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 
 
-def _is_event_past(event: dict) -> bool:
+def is_event_past(event: dict) -> bool:
+    """Etkinlik geçmiş mi? (kategori ya da tarihe göre)"""
     if event.get("category") == "Geçmiş":
         return True
     raw_date = str(event.get("date") or "").strip()
@@ -37,7 +38,7 @@ class ManagerEventCard(ctk.CTkFrame):
         self.on_open_attendance = on_open_attendance
         self.on_edit = on_edit
         self.desc_visible = False
-        self.is_past = _is_event_past(event)
+        self.is_past = is_event_past(event)
         self.is_cancelled = event.get("status") == "İptal"
 
         self.grid_columnconfigure(0, weight=1)
@@ -127,8 +128,9 @@ class ManagerEventCard(ctk.CTkFrame):
             anchor="w",
         ).grid(row=0, column=1, sticky="w")
 
-        # Etkinlik durumu (Aktif / İptal Edildi) — geçmiş etkinliklerde gösterilmez
-        if not self.is_past:
+        # Etkinlik durumu (Aktif / İptal Edildi). Geçmiş etkinliklerde gösterilmez;
+        # yalnızca iptal edilmiş geçmiş etkinliklerde neden yoklama olmadığı anlaşılsın diye gösterilir.
+        if not self.is_past or self.is_cancelled:
             ctk.CTkLabel(
                 cap_row,
                 text="Durum:",
@@ -205,7 +207,12 @@ class ManagerEventCard(ctk.CTkFrame):
         footer.grid(row=8, column=0, sticky="ew", padx=14, pady=(10, 14))
         footer.grid_columnconfigure(0, weight=1)
 
-        action_text = "Katılanları Gir" if self.is_past else "Katılımcıları Görüntüle"
+        # İptal edilen etkinlik gerçekleşmediği için yoklama girilmez
+        action_text = (
+            "Katılanları Gir"
+            if self.is_past and not self.is_cancelled
+            else "Katılımcıları Görüntüle"
+        )
 
         ctk.CTkButton(
             footer,

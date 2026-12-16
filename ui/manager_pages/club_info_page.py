@@ -2,7 +2,7 @@ import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from ui.manager_pages.club_edit_popup import ClubEditPopup
 from repositories.manager_repository import ManagerRepository
-from tkinter import messagebox
+from ui.components.dialogs import show_message, show_error
 
 
 class ClubInfoPage(ctk.CTkFrame):
@@ -40,10 +40,7 @@ class ClubInfoPage(ctk.CTkFrame):
             )
 
         except Exception as e:
-            messagebox.showerror(
-                "Hata",
-                f"Düzenleme seçenekleri yüklenemedi:\n{e}"
-            )
+            show_error(self, "Düzenleme Seçenekleri Yüklenemedi", e)
 
     def _on_club_saved(self, updated_data: dict):
         try:
@@ -54,18 +51,14 @@ class ClubInfoPage(ctk.CTkFrame):
             self._clear_ui()
             self._build_ui()
 
-            messagebox.showinfo(
-                "Başarılı",
-                "Kulüp bilgileri başarıyla güncellendi."
-            )
+            show_message(self, "Başarılı", "Kulüp bilgileri başarıyla güncellendi.")
 
             return True
 
         except Exception as e:
-            messagebox.showerror(
-                "Güncelleme Hatası",
-                str(e)
-            )
+            # Hata, açık olan düzenleme penceresinin üstünde gösterilsin
+            parent = self.popup if self.popup is not None and self.popup.winfo_exists() else self
+            show_error(parent, "Güncelleme Yapılamadı", e)
             return False
 
     def _build_ui(self):
