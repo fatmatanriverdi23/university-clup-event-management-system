@@ -2,6 +2,7 @@ from datetime import date
 import customtkinter as ctk
 from ui.theme import COLORS, FONTS
 from ui.components.event_form import EventForm
+from ui.manager_pages.attendance_popup import ConfirmDialog
 from repositories.manager_repository import ManagerRepository
 
 
@@ -57,6 +58,23 @@ class EventCreatePage(ctk.CTkFrame):
         ).pack(side="right")
 
     def _submit(self):
+        # Hatalı alan varsa onay sormadan önce göster
+        try:
+            values = self.form.get_values()
+        except ValueError as exc:
+            self.form.show_error(str(exc))
+            return
+
+        self.form.show_success("")
+        ConfirmDialog(
+            self.winfo_toplevel(),
+            title="Etkinliği Kaydet",
+            message=f'"{values["name"]}" etkinliği oluşturulsun mu?',
+            confirm_text="Kaydet",
+            on_confirm=self._do_create,
+        )
+
+    def _do_create(self):
         try:
             values = self.form.get_values()
             event_id = self.repo.create_event(club_id=self.club_id, **values)

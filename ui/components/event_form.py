@@ -172,6 +172,8 @@ class EventForm(ctk.CTkFrame):
 
         if not name:
             raise ValueError("Lütfen bir etkinlik adı girin.")
+        if not any(ch.isalnum() for ch in name):
+            raise ValueError("Etkinlik adı en az bir harf veya rakam içermelidir.")
 
         try:
             event_date = datetime.strptime(date_str, "%d.%m.%Y").date()
@@ -191,6 +193,8 @@ class EventForm(ctk.CTkFrame):
 
         if not location:
             raise ValueError("Lütfen etkinlik yerini girin.")
+        if not any(ch.isalnum() for ch in location):
+            raise ValueError("Etkinlik yeri en az bir harf veya rakam içermelidir.")
 
         return {
             "name": name,
