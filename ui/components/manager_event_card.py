@@ -127,22 +127,23 @@ class ManagerEventCard(ctk.CTkFrame):
             anchor="w",
         ).grid(row=0, column=1, sticky="w")
 
-        # Etkinlik durumu (Aktif / İptal Edildi)
-        ctk.CTkLabel(
-            cap_row,
-            text="Durum:",
-            font=("Helvetica", 11, "bold"),
-            text_color=COLORS["text_dark"],
-            anchor="w",
-        ).grid(row=1, column=0, sticky="w", padx=(0, 6), pady=(4, 0))
+        # Etkinlik durumu (Aktif / İptal Edildi) — geçmiş etkinliklerde gösterilmez
+        if not self.is_past:
+            ctk.CTkLabel(
+                cap_row,
+                text="Durum:",
+                font=("Helvetica", 11, "bold"),
+                text_color=COLORS["text_dark"],
+                anchor="w",
+            ).grid(row=1, column=0, sticky="w", padx=(0, 6), pady=(4, 0))
 
-        ctk.CTkLabel(
-            cap_row,
-            text="Etkinlik İptal Edildi" if self.is_cancelled else "Aktif Etkinlik",
-            font=("Helvetica", 11, "bold"),
-            text_color=COLORS["error"] if self.is_cancelled else COLORS["success"],
-            anchor="w",
-        ).grid(row=1, column=1, sticky="w", pady=(4, 0))
+            ctk.CTkLabel(
+                cap_row,
+                text="Etkinlik İptal Edildi" if self.is_cancelled else "Aktif Etkinlik",
+                font=("Helvetica", 11, "bold"),
+                text_color=COLORS["error"] if self.is_cancelled else COLORS["success"],
+                anchor="w",
+            ).grid(row=1, column=1, sticky="w", pady=(4, 0))
 
         # Ayırıcı çizgi
         ctk.CTkFrame(self, height=1, fg_color=COLORS["card_border"]).grid(

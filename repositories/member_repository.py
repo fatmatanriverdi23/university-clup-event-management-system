@@ -93,6 +93,10 @@ class MemberRepository:
                     "time": format_time(event.EtkinlikSaati),
                     "location": event.MekanAd or "Belirtilmedi",
                     "event_status": event_status_text(event.EtkinlikDurumu),
+                    "is_past": (
+                        event.EtkinlikTarihi is not None
+                        and event.EtkinlikTarihi < date.today()
+                    ),
                     "status": (
                         "Katılacağım"
                         if event.EtkinlikTarihi is not None
@@ -337,9 +341,11 @@ class MemberRepository:
         try:
             cursor = connection.cursor()
 
+            # UPDLOCK/HOLDLOCK: aynı anda iki kişi son boş yere kaydolursa
+            # kontenjanın aşılmaması için etkinlik satırını işlem boyunca kilitler.
             cursor.execute("""
-                SELECT EtkinlikDurumu
-                FROM dbo.ETKINLIK
+                SELECT EtkinlikDurumu, EtkinlikTarihi, EtkinlikSaati, Kontenjan
+                FROM dbo.ETKINLIK WITH (UPDLOCK, HOLDLOCK)
                 WHERE EtkinlikID = ?
             """, (event_id,))
             event = cursor.fetchone()
@@ -348,6 +354,36 @@ class MemberRepository:
                 raise ValueError("Etkinlik bulunamadı.")
             if event_status_text(event.EtkinlikDurumu) == "Etkinlik İptal Edildi":
                 raise ValueError("Bu etkinlik iptal edildiği için kayıt yapılamaz.")
+
+            # Geçmiş etkinlik: tarihi geçmiş ya da bugün olup saati geçmiş
+            now = datetime.now()
+            if event.EtkinlikTarihi is not None and (
+                event.EtkinlikTarihi < now.date()
+                or (
+                    event.EtkinlikTarihi == now.date()
+                    and event.EtkinlikSaati is not None
+                    and event.EtkinlikSaati < now.time()
+                )
+            ):
+                raise ValueError("Bu etkinlik gerçekleştiği için kayıt yapılamaz.")
+
+            cursor.execute("""
+                SELECT 1
+                FROM dbo.ETKINLIK_KAYIT
+                WHERE EtkinlikID = ?
+                  AND OgrenciNo = ?
+            """, (event_id, member_id))
+            if cursor.fetchone() is not None:
+                raise ValueError("Bu etkinliğe zaten kayıtlısınız.")
+
+            if event.Kontenjan is not None:
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM dbo.ETKINLIK_KAYIT
+                    WHERE EtkinlikID = ?
+                """, (event_id,))
+                if cursor.fetchone()[0] >= event.Kontenjan:
+                    raise ValueError("Etkinliğin kontenjanı dolu, kayıt yapılamaz.")
 
             cursor.execute("""
                 INSERT INTO dbo.ETKINLIK_KAYIT

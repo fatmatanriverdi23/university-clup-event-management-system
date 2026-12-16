@@ -106,22 +106,24 @@ class EventCard(ctk.CTkFrame):
         )
 
         # Yerin altında: etkinliğin aktif mi iptal mi olduğu
+        # (geçmiş etkinliklerde gösterilmez)
         event_status = event.get("event_status", "Aktif Etkinlik")
         is_cancelled = event_status == "Etkinlik İptal Edildi"
 
-        ctk.CTkLabel(
-            self.details_frame,
-            text=("✖ " if is_cancelled else "● ") + event_status,
-            font=("Helvetica", 11, "bold"),
-            text_color=COLORS["error"] if is_cancelled else COLORS["success"],
-            anchor="w"
-        ).grid(
-            row=1,
-            column=0,
-            sticky="w",
-            padx=14,
-            pady=(0, 8)
-        )
+        if not event.get("is_past"):
+            ctk.CTkLabel(
+                self.details_frame,
+                text=("✖ " if is_cancelled else "● ") + event_status,
+                font=("Helvetica", 11, "bold"),
+                text_color=COLORS["error"] if is_cancelled else COLORS["success"],
+                anchor="w"
+            ).grid(
+                row=1,
+                column=0,
+                sticky="w",
+                padx=14,
+                pady=(0, 8)
+            )
 
         self.status_label = ctk.CTkLabel(
             self.details_frame,
