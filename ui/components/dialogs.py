@@ -132,7 +132,7 @@ def friendly_error(exc: Exception) -> str:
     print("Hata ayrıntısı:", repr(exc))
 
     if isinstance(exc, RuntimeError) and "bağlantı" in lowered:
-        return "Veritabanına bağlanılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin."
+        return "Sunucuya bağlanılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin."
 
     if isinstance(exc, pyodbc.Error):
         if "birden fazla kulubun yonetiminde" in lowered or "uq_kulupbaskan" in lowered or "uq_kulupsekreter" in lowered:
@@ -150,8 +150,8 @@ def friendly_error(exc: Exception) -> str:
         if "foreign key" in lowered:
             return "İlgili kayıt bulunamadı."
         if isinstance(exc, (pyodbc.OperationalError, pyodbc.InterfaceError)) or "08001" in text or "timeout" in lowered:
-            return "Veritabanına bağlanılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin."
-        return "Veritabanı işlemi sırasında beklenmeyen bir hata oluştu."
+            return "Sunucuya bağlanılamadı. Lütfen bağlantınızı kontrol edip tekrar deneyin."
+        return "İşlem sırasında beklenmeyen bir hata oluştu."
 
     return "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin."
 

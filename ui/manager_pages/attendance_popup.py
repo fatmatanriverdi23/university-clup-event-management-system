@@ -392,7 +392,7 @@ class AttendancePopup(ctk.CTkToplevel):
         ConfirmDialog(
             self,
             title="Yoklamayı Kaydet",
-            message="Katılımcı listesi ve yoklama bilgileri veritabanına kaydedilsin mi?",
+            message="Yoklama bilgileri kaydedilecektir. Onaylıyor musunuz?",
             confirm_text="Kaydet",
             on_confirm=self._do_save,
         )

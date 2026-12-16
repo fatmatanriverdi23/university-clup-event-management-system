@@ -117,7 +117,7 @@ class EventEditPopup(ctk.CTkToplevel):
         ConfirmDialog(
             self,
             title="Etkinliği Güncelle",
-            message="Etkinlik bilgileri veritabanında güncellensin mi?",
+            message="Etkinlik bilgileri güncellenecektir. Onaylıyor musunuz?",
             confirm_text="Güncelle",
             on_confirm=self._do_update,
         )
