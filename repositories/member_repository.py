@@ -109,6 +109,8 @@ class MemberRepository:
             connection.close()
 
     def get_clubs(self, member_id):
+        # İptal edilen etkinlikler sayılmaz; tarih yerel saate göre karşılaştırılır.
+        today = date.today()
         connection = get_connection()
 
         try:
@@ -119,13 +121,28 @@ class MemberRepository:
                     K.KulupID,
                     K.KulupAd,
                     U.Rol,
+                    K.KurulusTarihi,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.ETKINLIK E
+                        WHERE E.KulupID = K.KulupID
+                          AND E.EtkinlikTarihi < ?
+                          AND E.EtkinlikDurumu = N'Aktif'
+                    ) AS GecmisEtkinlik,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.ETKINLIK E
+                        WHERE E.KulupID = K.KulupID
+                          AND E.EtkinlikTarihi >= ?
+                          AND E.EtkinlikDurumu = N'Aktif'
+                    ) AS YaklasanEtkinlik,
                     K.Aciklama
                 FROM dbo.UYELIK U
                 INNER JOIN dbo.KULUP K
                     ON U.KulupID = K.KulupID
                 WHERE U.OgrenciNo = ?
                     AND U.UyelikDurumu = N'Aktif'
-            """, (member_id,))
+            """, (today, today, member_id))
 
             clubs = cursor.fetchall()
 
@@ -134,7 +151,9 @@ class MemberRepository:
                     "id": club.KulupID,
                     "name": club.KulupAd,
                     "role": club.Rol,
-                    "location": "Belirtilmedi",
+                    "founded_date": format_date(club.KurulusTarihi),
+                    "past_events": club.GecmisEtkinlik,
+                    "upcoming_events": club.YaklasanEtkinlik,
                     "description": club.Aciklama or ""
                 }
                 for club in clubs
@@ -144,6 +163,8 @@ class MemberRepository:
             connection.close()
 
     def get_available_clubs(self, member_id):
+        # İptal edilen etkinlikler sayılmaz; tarih yerel saate göre karşılaştırılır.
+        today = date.today()
         connection = get_connection()
 
         try:
@@ -153,6 +174,21 @@ class MemberRepository:
                 SELECT
                     K.KulupID,
                     K.KulupAd,
+                    K.KurulusTarihi,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.ETKINLIK E
+                        WHERE E.KulupID = K.KulupID
+                          AND E.EtkinlikTarihi < ?
+                          AND E.EtkinlikDurumu = N'Aktif'
+                    ) AS GecmisEtkinlik,
+                    (
+                        SELECT COUNT(*)
+                        FROM dbo.ETKINLIK E
+                        WHERE E.KulupID = K.KulupID
+                          AND E.EtkinlikTarihi >= ?
+                          AND E.EtkinlikDurumu = N'Aktif'
+                    ) AS YaklasanEtkinlik,
                     K.Aciklama
                 FROM dbo.KULUP K
                 WHERE NOT EXISTS (
@@ -163,7 +199,7 @@ class MemberRepository:
                         AND U.UyelikDurumu = N'Aktif'
                 )
                 ORDER BY K.KulupAd
-            """, (member_id,))
+            """, (today, today, member_id))
 
             clubs = cursor.fetchall()
 
@@ -171,7 +207,9 @@ class MemberRepository:
                 {
                     "id": club.KulupID,
                     "name": club.KulupAd,
-                    "location": "Belirtilmedi",
+                    "founded_date": format_date(club.KurulusTarihi),
+                    "past_events": club.GecmisEtkinlik,
+                    "upcoming_events": club.YaklasanEtkinlik,
                     "description": club.Aciklama or ""
                 }
                 for club in clubs

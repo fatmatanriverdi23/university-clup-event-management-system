@@ -83,12 +83,20 @@ class ClubCard(ctk.CTkFrame):
                 pady=(5, 8)
             )
 
+        # Açıklamanın üstünde kulübün kısa bilgileri
+        info_text = (
+            f'🗓 Kuruluş Tarihi: {club.get("founded_date", "Belirtilmedi")}\n'
+            f'✔ Geçmiş Etkinlik: {club.get("past_events", 0)}\n'
+            f'📅 Yaklaşan Etkinlik: {club.get("upcoming_events", 0)}'
+        )
+
         ctk.CTkLabel(
             self.details_frame,
-            text=f'📍 {club.get("location") or "Konum bilgisi bulunmuyor"}',
+            text=info_text,
             font=FONTS["small"],
             text_color=COLORS["text_muted"],
             anchor="w",
+            justify="left",
             wraplength=250
         ).grid(
             row=1,
