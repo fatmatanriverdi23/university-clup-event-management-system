@@ -1,115 +1,84 @@
-# university-clup-event-management-system
+# Üniversite Kulüp ve Etkinlik Yönetim Sistemi
 
-## Kurulum
+## Proje Hakkında
 
-### 1. Docker Desktop Kurulumu
-- Docker Desktop for Mac uygulamasını indirip kurun.
-- Docker Desktop'ı açın.
+Bu proje, üniversite bünyesindeki öğrenci kulüplerinin yönetimini, kulüp üyeliklerini ve etkinlik süreçlerini dijital ortamda gerçekleştirmek amacıyla geliştirilmiş bir masaüstü uygulamasıdır.
 
-### 2. SQL Server Kurulumu
-- Docker üzerinden SQL Server 2022 container'ı oluşturun.
-- Container oluştururken 1433 portunu eşleyin.
-- Bir SA şifresi belirleyin ve not edin.
+Uygulama sayesinde öğrenciler kulüpleri görüntüleyebilir, kulüplere üye olabilir, etkinlikleri inceleyebilir ve etkinliklere kayıt yaptırabilir. Kulüp yöneticileri ise kulüplerine ait bilgileri, üyeleri ve etkinlikleri yönetebilir.
 
-Örnek terminal komutu:
+Proje, Python programlama dili kullanılarak geliştirilmiş olup Microsoft SQL Server ilişkisel veritabanı ile entegre çalışmaktadır.
+
+## Özellikler
+
+### Öğrenci / Üye İşlemleri
+- Öğrenci e-posta adresi üzerinden giriş yapabilme.
+- Üyesi olunan kulüpleri görüntüleyebilme.
+- Sistemdeki diğer kulüpleri keşfedebilme ve kulüplere üyelik başvurusu yerine doğrudan üyelik kaydı oluşturabilme.
+- Yaklaşan etkinlikleri ve geçmiş etkinlikleri görüntüleyebilme.
+- Etkinliklere kayıt yaptırabilme.
+- Etkinlik duyurularını görüntüleyebilme.
+- Etkinlik kayıt ve katılım durumlarını takip edebilme.
+
+### Kulüp Yönetici İşlemleri
+- Kulüp bilgilerini görüntüleme ve düzenleme.
+- Kulüp üyelerini listeleme ve üyelik durumlarını yönetme.
+- Yeni etkinlik oluşturma.
+- Mevcut etkinlik bilgilerini güncelleme.
+- Etkinlikleri iptal etme veya silme.
+- Etkinlik kontenjanlarını ve kayıt sayılarını takip etme.
+- Etkinlik katılım durumlarını ve yoklamaları yönetme.
+
+### Veritabanı Yönetimi
+Proje Microsoft SQL Server kullanılarak oluşturulmuş ilişkisel bir veritabanı üzerinde çalışmaktadır.
+
+Veritabanı aşağıdaki temel tablolardan oluşmaktadır:
+
+- **OGRENCI:** Öğrenci bilgilerini tutar.
+- **BOLUM:** Üniversite bölümlerini tutar.
+- **DANISMAN:** Kulüp danışmanlarının bilgilerini tutar.
+- **KULUP:** Kulüp bilgilerini ve yönetici ilişkilerini tutar.
+- **UYELIK:** Öğrencilerin kulüplerle olan üyelik ilişkilerini tutar.
+- **ETKINLIK:** Kulüpler tarafından düzenlenen etkinlikleri tutar.
+- **ETKINLIK_KAYIT:** Öğrencilerin etkinlik kayıtlarını ve katılım durumlarını tutar.
+
+Tablolar arasındaki ilişkiler birincil anahtarlar ve yabancı anahtarlar aracılığıyla kurulmuştur. Ayrıca veri bütünlüğünü sağlamak amacıyla UNIQUE, CHECK kısıtları ve trigger kullanılmıştır.
+
+## Kullanılan Teknolojiler
+
+- **Python:** Uygulamanın temel programlama dili.
+- **CustomTkinter:** Kullanıcı arayüzünün geliştirilmesi.
+- **Microsoft SQL Server:** İlişkisel veritabanı yönetimi.
+- **pyodbc:** Python ile SQL Server arasındaki bağlantı.
+- **ODBC Driver 18 for SQL Server:** Veritabanı bağlantı sürücüsü.
+- **python-dotenv:** Veritabanı bağlantı bilgilerinin ortam değişkenleri üzerinden yönetilmesi.
+- **Docker:** SQL Server ortamının oluşturulması ve çalıştırılması.
+
+## Proje Yapısı
+
+- `config/`: Veritabanı bağlantı ayarları.
+- `db/`: Kimlik doğrulama ve giriş işlemleri.
+- `repositories/`: Veritabanı sorguları ve veri erişim işlemleri.
+- `services/`: Uygulama iş mantığı ve servis katmanı.
+- `ui/`: Kullanıcı arayüzü bileşenleri ve sayfaları.
+- `sql/`: Veritabanı oluşturma, güncelleme ve örnek veri SQL dosyaları.
+- `main.py`: Uygulamanın başlangıç noktası.
+
+## Kurulum ve Çalıştırma
+
+Gerekli kurulum adımları ve veritabanı yapılandırması için aşağıdaki talimatları takip edebilirsiniz:
+
+1. Docker Desktop kurulur ve SQL Server container'ı başlatılır.
+2. Microsoft ODBC Driver 18 for SQL Server yüklenir.
+3. `sql/` klasöründeki SQL dosyaları sırasıyla çalıştırılarak veritabanı oluşturulur ve örnek veriler eklenir.
+4. `.env.example` dosyası `.env` olarak kopyalanır ve veritabanı bağlantı bilgileri düzenlenir.
+5. Gerekli Python paketleri yüklenir:
 
 ```bash
-docker run -e "ACCEPT_EULA=Y" \
--e "MSSQL_SA_PASSWORD=YourStrongPassword123!" \
--p 1433:1433 \
---name sqlserver2022 \
--d mcr.microsoft.com/mssql/server:2022-latest
-```
-
-### 3. Microsoft ODBC Driver 18 Kurulumu
-
-SQL Server bağlantısı için Microsoft ODBC Driver 18 kurulmalıdır.
-
-Terminalde sırasıyla çalıştırın:
-
-```bash
-brew update
-brew install unixodbc
-```
-
-Ardından Microsoft ODBC Driver 18'i kurun:
-
-```bash
-brew tap microsoft/mssql-release https://github.com/Microsoft/homebrew-mssql-release
-brew update
-brew install msodbcsql18
-```
-
-### 4. SQL Server'a Bağlanma
-- SQL Server'a bağlanmak için kullandığınız SQL istemcisini açın.
-- Server: `localhost,1433`
-- Authentication: SQL Server Authentication
-- Username: `sa`
-- Password: Docker container oluştururken belirlediğiniz şifre.
-
-### 5. Veritabanını Oluşturma
-
-Projede bulunan `sql` klasöründeki dosyaları aşağıdaki sırayla çalıştırın:
-
-1. `create_tables.sql`
-2. `sample_data.sql`
-3. `past_events_data.sql`
-
-İlk dosya veritabanını ve tabloları oluşturur.
-İkinci dosya örnek verileri ekler.
-Üçüncü dosya her kulübe birer geçmiş etkinlik ve bu etkinliklerin katılım kayıtlarını ekler.
-
-> Veritabanını daha önce kurduysanız aşağıdaki [Veritabanı Güncellemeleri](#veritabanı-güncellemeleri) bölümüne bakın.
-
-### 6. Python Bağlantı Ayarları
-- Proje ana klasöründeki `.env.example` dosyasını kopyalayın.
-- Kopyanın adını `.env` olarak değiştirin.
-- `DB_PASSWORD` alanına kendi SA şifrenizi yazın.
-
-### 7. Projeyi Çalıştırma
-
-Terminalde proje klasöründeyken:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
 pip install -r requirements.txt
+```
+
+6. Uygulama başlatılır:
+
+```bash
 python main.py
 ```
-
-## Veritabanı Güncellemeleri
-
-Veritabanını önceden kurduysanız, projeyi güncelledikten sonra aşağıdaki değişiklikleri kendi veritabanınıza uygulayın.
-
-### Etkinlik saati (`EtkinlikSaati` kolonu)
-
-`ETKINLIK` tablosuna etkinlik saatini tutan `EtkinlikSaati` kolonu eklendi. Bu kolon olmadan etkinlik sayfaları açılırken şu hata alınır:
-
-```
-Invalid column name 'EtkinlikSaati'
-```
-
-İki seçenekten birini uygulayın:
-
-**A) Mevcut veritabanını koruyarak güncelleme**
-
-`sql/add_etkinlik_saati.sql` dosyasını çalıştırın. Kolon zaten varsa hiçbir şey yapmaz; birden fazla kez çalıştırılabilir. Mevcut etkinliklerin saati boş kalır ve uygulamada `-` olarak görünür.
-
-**B) Veritabanını sıfırdan kurma**
-
-Önceki verileriniz silinir. Örnek etkinlikler saatleriyle birlikte gelir.
-
-```sql
-USE master;
-DROP DATABASE UniversiteKulupSistemi;
-```
-
-Ardından `create_tables.sql`, `sample_data.sql` ve `past_events_data.sql` dosyalarını sırayla çalıştırın.
-
-> Not: Güncel `sample_data.sql`, `EtkinlikSaati` kolonunu içerir; bu yüzden kolonu olmayan eski bir tabloya yüklenemez.
-
-### Geçmiş etkinlik verileri
-
-Her kulübe birer geçmiş etkinlik (toplam 15) ve bu etkinliklere kulüp üyelerinin katılım kayıtları (Katıldı / Katılmadı) eklendi. Mevcut veritabanınıza eklemek için `sql/past_events_data.sql` dosyasını çalıştırın. Dosya birden fazla kez çalıştırılabilir; daha önce eklenmiş etkinlikleri tekrar eklemez.
-
-> Not: Bu dosya `EtkinlikSaati` kolonunu kullanır; önce yukarıdaki etkinlik saati güncellemesini uygulayın.
