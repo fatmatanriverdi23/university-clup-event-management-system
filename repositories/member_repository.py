@@ -14,6 +14,14 @@ def format_date(value):
     return f"{value.day} {AYLAR[value.month - 1]} {value.year}"
 
 
+def event_status_text(value):
+    """EtkinlikDurumu değerini üyeye gösterilecek metne çevirir."""
+    text = (value or "").strip().lower()
+    if text in ("iptal", "i̇ptal", "pasif", "iptal edildi"):
+        return "Etkinlik İptal Edildi"
+    return "Aktif Etkinlik"
+
+
 def format_time(value):
     """TIME değerini '14:30' biçiminde döndürür; saat girilmemişse '-'."""
     if not isinstance(value, time):
@@ -63,6 +71,7 @@ class MemberRepository:
                     E.EtkinlikTarihi,
                     E.EtkinlikSaati,
                     E.MekanAd,
+                    E.EtkinlikDurumu,
                     EK.KatilimDurumu
                 FROM dbo.ETKINLIK_KAYIT EK
                 INNER JOIN dbo.ETKINLIK E
@@ -83,6 +92,7 @@ class MemberRepository:
                     "date": format_date(event.EtkinlikTarihi),
                     "time": format_time(event.EtkinlikSaati),
                     "location": event.MekanAd or "Belirtilmedi",
+                    "event_status": event_status_text(event.EtkinlikDurumu),
                     "status": (
                         "Katılacağım"
                         if event.EtkinlikTarihi is not None
@@ -230,6 +240,7 @@ class MemberRepository:
                         "date": format_date(event.EtkinlikTarihi),
                         "time": format_time(event.EtkinlikSaati),
                         "location": event.MekanAd or "Belirtilmedi",
+                        "event_status": "Aktif Etkinlik",
                         "status": "Kaydolmadı"
                     }
                 }
@@ -287,6 +298,18 @@ class MemberRepository:
 
         try:
             cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT EtkinlikDurumu
+                FROM dbo.ETKINLIK
+                WHERE EtkinlikID = ?
+            """, (event_id,))
+            event = cursor.fetchone()
+
+            if event is None:
+                raise ValueError("Etkinlik bulunamadı.")
+            if event_status_text(event.EtkinlikDurumu) == "Etkinlik İptal Edildi":
+                raise ValueError("Bu etkinlik iptal edildiği için kayıt yapılamaz.")
 
             cursor.execute("""
                 INSERT INTO dbo.ETKINLIK_KAYIT

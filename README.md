@@ -53,9 +53,11 @@ Projede bulunan `sql` klasöründeki dosyaları aşağıdaki sırayla çalışt�
 
 1. `create_tables.sql`
 2. `sample_data.sql`
+3. `past_events_data.sql`
 
 İlk dosya veritabanını ve tabloları oluşturur.
 İkinci dosya örnek verileri ekler.
+Üçüncü dosya her kulübe birer geçmiş etkinlik ve bu etkinliklerin katılım kayıtlarını ekler.
 
 > Veritabanını daha önce kurduysanız aşağıdaki [Veritabanı Güncellemeleri](#veritabanı-güncellemeleri) bölümüne bakın.
 
@@ -102,6 +104,12 @@ USE master;
 DROP DATABASE UniversiteKulupSistemi;
 ```
 
-Ardından `create_tables.sql` ve `sample_data.sql` dosyalarını sırayla çalıştırın.
+Ardından `create_tables.sql`, `sample_data.sql` ve `past_events_data.sql` dosyalarını sırayla çalıştırın.
 
 > Not: Güncel `sample_data.sql`, `EtkinlikSaati` kolonunu içerir; bu yüzden kolonu olmayan eski bir tabloya yüklenemez.
+
+### Geçmiş etkinlik verileri
+
+Her kulübe birer geçmiş etkinlik (toplam 15) ve bu etkinliklere kulüp üyelerinin katılım kayıtları (Katıldı / Katılmadı) eklendi. Mevcut veritabanınıza eklemek için `sql/past_events_data.sql` dosyasını çalıştırın. Dosya birden fazla kez çalıştırılabilir; daha önce eklenmiş etkinlikleri tekrar eklemez.
+
+> Not: Bu dosya `EtkinlikSaati` kolonunu kullanır; önce yukarıdaki etkinlik saati güncellemesini uygulayın.

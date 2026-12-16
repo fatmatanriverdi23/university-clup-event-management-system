@@ -102,7 +102,25 @@ class EventCard(ctk.CTkFrame):
             column=0,
             sticky="ew",
             padx=14,
-            pady=(5, 10)
+            pady=(5, 4)
+        )
+
+        # Yerin altında: etkinliğin aktif mi iptal mi olduğu
+        event_status = event.get("event_status", "Aktif Etkinlik")
+        is_cancelled = event_status == "Etkinlik İptal Edildi"
+
+        ctk.CTkLabel(
+            self.details_frame,
+            text=("✖ " if is_cancelled else "● ") + event_status,
+            font=("Helvetica", 11, "bold"),
+            text_color=COLORS["error"] if is_cancelled else COLORS["success"],
+            anchor="w"
+        ).grid(
+            row=1,
+            column=0,
+            sticky="w",
+            padx=14,
+            pady=(0, 8)
         )
 
         self.status_label = ctk.CTkLabel(
@@ -113,7 +131,7 @@ class EventCard(ctk.CTkFrame):
             anchor="w"
         )
         self.status_label.grid(
-            row=1,
+            row=2,
             column=0,
             sticky="w",
             padx=14,
@@ -135,7 +153,7 @@ class EventCard(ctk.CTkFrame):
                 command=lambda: self.on_register(self.event)
             )
             self.register_button.grid(
-                row=2,
+                row=3,
                 column=0,
                 sticky="ew",
                 padx=14,

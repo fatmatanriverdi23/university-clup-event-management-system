@@ -1,6 +1,30 @@
 from datetime import date, datetime, time
 import random
+import pyodbc
 from config.db_config import get_connection
+
+
+EVENT_ACTIVE = "Aktif"
+EVENT_CANCELLED = "İptal"
+
+
+def normalize_event_status(value):
+    """Veritabanındaki EtkinlikDurumu değerini 'Aktif' veya 'İptal' olarak döndürür."""
+    text = (value or "").strip().lower()
+    if text in ("iptal", "i̇ptal", "pasif", "iptal edildi"):
+        return EVENT_CANCELLED
+    return EVENT_ACTIVE
+
+
+class EventHasRegistrationsError(ValueError):
+    """Kaydı olan etkinlik silinmeye çalışıldığında fırlatılır."""
+
+    def __init__(self, count):
+        self.count = count
+        super().__init__(
+            f"Bu etkinliğe kayıt yaptıran {count} kişi var. "
+            "Etkinliği iptal edemezsiniz."
+        )
 
 
 class ManagerRepository:
@@ -719,6 +743,7 @@ class ManagerRepository:
                     "capacity": "" if ev.Kontenjan is None else str(ev.Kontenjan),
                     "description": "" if ev.Aciklama is None else str(ev.Aciklama).strip(),
                     "category": category,
+                    "status": normalize_event_status(ev.EtkinlikDurumu),
                     "participants": participants,
                 })
 
@@ -726,9 +751,10 @@ class ManagerRepository:
         finally:
             connection.close()
 
-    def create_event(self, club_id, name, event_date, location,
-                     event_time=None, event_type=None, capacity=None,
-                     description=None):
+    @staticmethod
+    def _clean_event_fields(name, event_date, location, event_time,
+                            event_type, capacity, description):
+        """Etkinlik oluşturma ve güncellemede ortak alan kontrolleri."""
         name = (name or "").strip()
         location = (location or "").strip()
         event_type = (event_type or "").strip() or None
@@ -752,6 +778,16 @@ class ManagerRepository:
             raise ValueError("Geçerli bir etkinlik saati girin.")
         if capacity is not None and capacity <= 0:
             raise ValueError("Kontenjan pozitif bir sayı olmalıdır.")
+
+        return name, location, event_type, description
+
+    def create_event(self, club_id, name, event_date, location,
+                     event_time=None, event_type=None, capacity=None,
+                     description=None):
+        name, location, event_type, description = self._clean_event_fields(
+            name, event_date, location, event_time,
+            event_type, capacity, description,
+        )
 
         connection = self._open_connection()
 
@@ -778,6 +814,204 @@ class ManagerRepository:
             event_id = cursor.fetchone()[0]
             connection.commit()
             return event_id
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
+
+    def update_event(self, club_id, event_id, name, event_date, location,
+                     event_time=None, event_type=None, capacity=None,
+                     description=None):
+        """Kulübün yaklaşan bir etkinliğini günceller."""
+        name, location, event_type, description = self._clean_event_fields(
+            name, event_date, location, event_time,
+            event_type, capacity, description,
+        )
+
+        today = date.today()
+        if event_date < today:
+            raise ValueError("Yaklaşan bir etkinlik geçmiş bir tarihe alınamaz.")
+
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT EtkinlikTarihi, EtkinlikDurumu
+                FROM ETKINLIK
+                WHERE EtkinlikID = ?
+                  AND KulupID = ?
+            """, (event_id, club_id))
+            current = cursor.fetchone()
+
+            if current is None:
+                raise ValueError("Etkinlik bulunamadı.")
+            if current.EtkinlikTarihi is not None and current.EtkinlikTarihi < today:
+                raise ValueError("Yalnızca yaklaşan etkinlikler güncellenebilir.")
+            if normalize_event_status(current.EtkinlikDurumu) == EVENT_CANCELLED:
+                raise ValueError("İptal edilmiş bir etkinlik güncellenemez.")
+
+            if capacity is not None:
+                cursor.execute("""
+                    SELECT COUNT(*)
+                    FROM ETKINLIK_KAYIT
+                    WHERE EtkinlikID = ?
+                """, (event_id,))
+                registered = cursor.fetchone()[0]
+
+                if capacity < registered:
+                    raise ValueError(
+                        f"Kontenjan, kayıtlı katılımcı sayısından ({registered}) "
+                        "az olamaz."
+                    )
+
+            cursor.execute("""
+                UPDATE ETKINLIK
+                SET EtkinlikAd = ?,
+                    MekanAd = ?,
+                    Aciklama = ?,
+                    EtkinlikTarihi = ?,
+                    EtkinlikSaati = ?,
+                    Tur = ?,
+                    Kontenjan = ?
+                WHERE EtkinlikID = ?
+                  AND KulupID = ?
+            """, (
+                name,
+                location,
+                description,
+                event_date,
+                event_time,
+                event_type,
+                capacity,
+                event_id,
+                club_id,
+            ))
+
+            connection.commit()
+            return True
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
+
+    def count_event_registrations(self, club_id, event_id):
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM ETKINLIK_KAYIT EK
+                INNER JOIN ETKINLIK E
+                    ON EK.EtkinlikID = E.EtkinlikID
+                WHERE EK.EtkinlikID = ?
+                  AND E.KulupID = ?
+            """, (event_id, club_id))
+            return cursor.fetchone()[0]
+
+        finally:
+            connection.close()
+
+    def cancel_event(self, club_id, event_id):
+        """
+        Kayıtlı katılımcısı olan yaklaşan bir etkinliği silmeden iptal eder:
+        EtkinlikDurumu 'İptal' olur, etkinlik ve kayıtlar korunur.
+        Duyurular yalnızca 'Aktif' etkinlikleri gösterdiği için oradan kalkar.
+        """
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT EtkinlikTarihi, EtkinlikDurumu
+                FROM ETKINLIK
+                WHERE EtkinlikID = ?
+                  AND KulupID = ?
+            """, (event_id, club_id))
+            current = cursor.fetchone()
+
+            if current is None:
+                raise ValueError("Etkinlik bulunamadı.")
+            if current.EtkinlikTarihi is not None and current.EtkinlikTarihi < date.today():
+                raise ValueError("Yalnızca yaklaşan etkinlikler iptal edilebilir.")
+            if normalize_event_status(current.EtkinlikDurumu) == EVENT_CANCELLED:
+                raise ValueError("Bu etkinlik zaten iptal edilmiş.")
+
+            cursor.execute("""
+                UPDATE ETKINLIK
+                SET EtkinlikDurumu = ?
+                WHERE EtkinlikID = ?
+                  AND KulupID = ?
+            """, (EVENT_CANCELLED, event_id, club_id))
+
+            connection.commit()
+            return True
+
+        except Exception:
+            connection.rollback()
+            raise
+
+        finally:
+            connection.close()
+
+    def delete_event(self, club_id, event_id):
+        """
+        Kulübün yaklaşan bir etkinliğini siler (iptal eder).
+        Etkinliğe kayıt yaptıran varsa silinmez: hem burada kontrol edilir hem de
+        ETKINLIK_KAYIT -> ETKINLIK foreign key'i (NO ACTION) silmeyi engeller.
+        Duyurular ETKINLIK tablosundan üretildiği için etkinlik her yerden kalkar.
+        """
+        connection = self._open_connection()
+
+        try:
+            cursor = connection.cursor()
+
+            cursor.execute("""
+                SELECT EtkinlikTarihi
+                FROM ETKINLIK
+                WHERE EtkinlikID = ?
+                  AND KulupID = ?
+            """, (event_id, club_id))
+            current = cursor.fetchone()
+
+            if current is None:
+                raise ValueError("Etkinlik bulunamadı.")
+            if current.EtkinlikTarihi is not None and current.EtkinlikTarihi < date.today():
+                raise ValueError("Yalnızca yaklaşan etkinlikler iptal edilebilir.")
+
+            cursor.execute("""
+                SELECT COUNT(*)
+                FROM ETKINLIK_KAYIT
+                WHERE EtkinlikID = ?
+            """, (event_id,))
+            registered = cursor.fetchone()[0]
+
+            if registered > 0:
+                raise EventHasRegistrationsError(registered)
+
+            try:
+                cursor.execute("""
+                    DELETE FROM ETKINLIK
+                    WHERE EtkinlikID = ?
+                      AND KulupID = ?
+                """, (event_id, club_id))
+            except pyodbc.IntegrityError:
+                # Kontrolden hemen sonra biri kayıt olduysa foreign key engeller
+                raise EventHasRegistrationsError(
+                    self.count_event_registrations(club_id, event_id) or 1
+                ) from None
+
+            connection.commit()
+            return True
 
         except Exception:
             connection.rollback()

@@ -19,7 +19,20 @@ def _is_event_past(event: dict) -> bool:
 
 
 class ConfirmDialog(ctk.CTkToplevel):
-    def __init__(self, master, title: str, message: str, on_confirm, confirm_text="Evet"):
+    def __init__(
+        self,
+        master,
+        title: str,
+        message: str,
+        on_confirm,
+        confirm_text="Evet",
+        danger=False,
+        show_cancel=True,
+    ):
+        """
+        danger=True: onay butonu kırmızı olur (geri alınamaz işlemler için).
+        show_cancel=False: yalnızca tek butonlu bilgi/uyarı penceresi gösterir.
+        """
         super().__init__(master)
         self.title(title)
         self.geometry("380x175")
@@ -59,18 +72,19 @@ class ConfirmDialog(ctk.CTkToplevel):
         btn_row = ctk.CTkFrame(container, fg_color="transparent")
         btn_row.grid(row=2, column=0, sticky="e")
 
-        ctk.CTkButton(
-            btn_row,
-            text="Vazgeç",
-            width=85,
-            height=34,
-            corner_radius=8,
-            fg_color="#E2E8F0",
-            hover_color="#CBD5E1",
-            text_color=COLORS["text_dark"],
-            font=FONTS["small"],
-            command=self.destroy,
-        ).pack(side="left", padx=(0, 8))
+        if show_cancel:
+            ctk.CTkButton(
+                btn_row,
+                text="Vazgeç",
+                width=85,
+                height=34,
+                corner_radius=8,
+                fg_color="#E2E8F0",
+                hover_color="#CBD5E1",
+                text_color=COLORS["text_dark"],
+                font=FONTS["small"],
+                command=self.destroy,
+            ).pack(side="left", padx=(0, 8))
 
         ctk.CTkButton(
             btn_row,
@@ -78,9 +92,9 @@ class ConfirmDialog(ctk.CTkToplevel):
             width=95,
             height=34,
             corner_radius=8,
-            fg_color=COLORS["primary"],
-            hover_color=COLORS["primary_hover"],
-            text_color=COLORS["on_primary"],
+            fg_color=COLORS["danger"] if danger else COLORS["primary"],
+            hover_color=COLORS["danger_hover"] if danger else COLORS["primary_hover"],
+            text_color=COLORS["text_light"] if danger else COLORS["on_primary"],
             font=FONTS["button"],
             command=self._handle_confirm,
         ).pack(side="left")

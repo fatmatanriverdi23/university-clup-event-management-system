@@ -24,7 +24,7 @@ class ManagerEventCard(ctk.CTkFrame):
     'Katılanları Gir' butonu gösterir.
     """
 
-    def __init__(self, master, event: dict, on_open_attendance=None, **kwargs):
+    def __init__(self, master, event: dict, on_open_attendance=None, on_edit=None, **kwargs):
         super().__init__(
             master,
             fg_color=COLORS["card_bg"],
@@ -35,8 +35,10 @@ class ManagerEventCard(ctk.CTkFrame):
         )
         self.event = event
         self.on_open_attendance = on_open_attendance
+        self.on_edit = on_edit
         self.desc_visible = False
         self.is_past = _is_event_past(event)
+        self.is_cancelled = event.get("status") == "İptal"
 
         self.grid_columnconfigure(0, weight=1)
         self._build_card()
@@ -125,6 +127,23 @@ class ManagerEventCard(ctk.CTkFrame):
             anchor="w",
         ).grid(row=0, column=1, sticky="w")
 
+        # Etkinlik durumu (Aktif / İptal Edildi)
+        ctk.CTkLabel(
+            cap_row,
+            text="Durum:",
+            font=("Helvetica", 11, "bold"),
+            text_color=COLORS["text_dark"],
+            anchor="w",
+        ).grid(row=1, column=0, sticky="w", padx=(0, 6), pady=(4, 0))
+
+        ctk.CTkLabel(
+            cap_row,
+            text="Etkinlik İptal Edildi" if self.is_cancelled else "Aktif Etkinlik",
+            font=("Helvetica", 11, "bold"),
+            text_color=COLORS["error"] if self.is_cancelled else COLORS["success"],
+            anchor="w",
+        ).grid(row=1, column=1, sticky="w", pady=(4, 0))
+
         # Ayırıcı çizgi
         ctk.CTkFrame(self, height=1, fg_color=COLORS["card_border"]).grid(
             row=5, column=0, sticky="ew", padx=14, pady=(0, 8)
@@ -199,7 +218,21 @@ class ManagerEventCard(ctk.CTkFrame):
             command=lambda: self.on_open_attendance(self.event)
             if self.on_open_attendance
             else None,
-        ).grid(row=0, column=1, sticky="e")
+        ).grid(row=0, column=1, sticky="ew")
+
+        # Yalnızca yaklaşan etkinlikler düzenlenebilir
+        if not self.is_past and not self.is_cancelled and self.on_edit:
+            ctk.CTkButton(
+                footer,
+                text="Düzenle",
+                height=34,
+                corner_radius=8,
+                fg_color=COLORS["primary"],
+                hover_color=COLORS["primary_hover"],
+                text_color=COLORS["on_primary"],
+                font=FONTS["button"],
+                command=lambda: self.on_edit(self.event),
+            ).grid(row=1, column=1, sticky="ew", pady=(8, 0))
 
     def _toggle_description(self):
         if self.desc_visible:

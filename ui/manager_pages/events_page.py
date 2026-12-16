@@ -4,6 +4,7 @@ from ui.theme import COLORS, FONTS
 from ui.components.manager_event_card import ManagerEventCard
 from ui.manager_pages.event_create_page import EventCreatePage
 from ui.manager_pages.attendance_popup import AttendancePopup
+from ui.manager_pages.event_edit_popup import EventEditPopup
 from repositories.manager_repository import ManagerRepository
 
 
@@ -84,6 +85,14 @@ class EventsPage(ctk.CTkFrame):
             on_saved=lambda _updated_event: self._refresh_and_rebuild(),
         )
 
+    def _open_edit_popup(self, event: dict):
+        EventEditPopup(
+            self,
+            club_id=self.club_id,
+            event=event,
+            on_saved=self._refresh_and_rebuild,
+        )
+
     def _refresh_and_rebuild(self):
         self.events = self._load_events_from_db()
         self._build_ui()
@@ -129,6 +138,7 @@ class EventsPage(ctk.CTkFrame):
                 col_frame,
                 event=ev,
                 on_open_attendance=self._open_attendance_popup,
+                on_edit=self._open_edit_popup,
             )
             card.pack(fill="x", pady=6)
 

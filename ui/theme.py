@@ -17,6 +17,8 @@ COLORS = {
     "input_bg": "#FFFFFF",
     "input_border": "#CBD5E1",
     "error": "#DC2626",
+    "danger": "#DC2626",           # Silme / iptal gibi geri alınamaz işlemler
+    "danger_hover": "#B91C1C",
     "success": "#15803D",
 }
 
