@@ -69,7 +69,7 @@ Gerekli kurulum adımları ve veritabanı yapılandırması için aşağıdaki t
 
 1. Docker Desktop kurulur ve SQL Server container'ı başlatılır.
 2. Microsoft ODBC Driver 18 for SQL Server yüklenir.
-3. `sql/` klasöründeki SQL dosyaları sırasıyla çalıştırılarak veritabanı oluşturulur ve örnek veriler eklenir.
+3. `sql/` klasöründeki SQL dosyaları sırasıyla çalıştırılarak veritabanı oluşturulur ve örnek veriler eklenir: `create_tables.sql`, `create_views.sql`, `sample_data.sql`, `past_events_data.sql`.
 4. `.env.example` dosyası `.env` olarak kopyalanır ve veritabanı bağlantı bilgileri düzenlenir.
 5. Gerekli Python paketleri yüklenir:
 

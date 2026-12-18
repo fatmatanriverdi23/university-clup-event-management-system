@@ -8,14 +8,14 @@ AYLAR = [
 
 
 def format_date(value):
-    """DATE değerini '10 Aralık 2026' biçiminde döndürür."""
+
     if not isinstance(value, date):
         return "Belirtilmedi"
     return f"{value.day} {AYLAR[value.month - 1]} {value.year}"
 
 
 def event_status_text(value):
-    """EtkinlikDurumu değerini üyeye gösterilecek metne çevirir."""
+    
     text = (value or "").strip().lower()
     if text in ("iptal", "i̇ptal", "pasif", "iptal edildi"):
         return "Etkinlik İptal Edildi"
@@ -23,13 +23,12 @@ def event_status_text(value):
 
 
 def format_time(value):
-    """TIME değerini '14:30' biçiminde döndürür; saat girilmemişse '-'."""
+
     if not isinstance(value, time):
         return "-"
     return value.strftime("%H:%M")
 
 class MemberRepository:
-    """Şimdilik arayüz için örnek veri sağlar."""
 
     def get_member(self, member_id):
         connection = get_connection()

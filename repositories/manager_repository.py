@@ -50,12 +50,9 @@ class ManagerRepository:
                     Sekreter.AdSoyad AS Sekreter,
                     D.DanismanAd,
                     B.BolumAd,
-                    (
-                        SELECT COUNT(*)
-                        FROM UYELIK U
-                        WHERE U.KulupID = K.KulupID
-                        AND U.UyelikDurumu = N'Aktif'
-                    ) AS UyeSayisi,
+                    -- Aktif üye sayısı vw_KulupAktifUyeSayilari view'ından gelir.
+                    -- Hiç aktif üyesi olmayan kulüp view'da yer almaz, o yüzden 0 yazılır.
+                    ISNULL(V.AktifUyeSayisi, 0) AS UyeSayisi,
                     (
                         SELECT COUNT(*)
                         FROM ETKINLIK E
@@ -63,6 +60,8 @@ class ManagerRepository:
                         AND E.EtkinlikDurumu = N'Aktif'
                     ) AS EtkinlikSayisi
                 FROM KULUP K
+                LEFT JOIN vw_KulupAktifUyeSayilari V
+                    ON V.KulupID = K.KulupID
                 LEFT JOIN OGRENCI Baskan
                     ON K.BaskanNo = Baskan.OgrenciNo
                 LEFT JOIN OGRENCI Sekreter
